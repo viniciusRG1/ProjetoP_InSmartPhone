@@ -11,18 +11,28 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.net.Uri
 import android.os.Build
+import android.util.Size
+import android.view.MotionEvent
+import android.view.Surface
+import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -44,15 +55,7 @@ import com.example.projetop.back.IA.motorDeDeteccao
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import android.util.Size
-import android.view.MotionEvent
-import androidx.camera.core.FocusMeteringAction
-import androidx.camera.core.resolutionselector.AspectRatioStrategy
-import androidx.camera.core.resolutionselector.ResolutionSelector
-import androidx.camera.core.resolutionselector.ResolutionStrategy
 import java.util.concurrent.TimeUnit
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 
 @Composable
 fun camera(onVoltar: () -> Unit) {
@@ -61,21 +64,38 @@ fun camera(onVoltar: () -> Unit) {
     val scope = rememberCoroutineScope()
     val detector = remember { motorDeDeteccao(context) }
 
-    val resolutionSelector = remember{
-        ResolutionSelector.Builder().setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
-            .setResolutionStrategy(ResolutionStrategy(
-                Size(1280,960),
-                ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER
-            )).build()
+    val resolutionSelector = remember {
+        ResolutionSelector.Builder()
+            .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+            .setResolutionStrategy(
+                ResolutionStrategy(
+                    Size(1280, 960),
+                    ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER
+                )
+            )
+            .build()
     }
     val imageCapture = remember {
-        ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
-            .setResolutionSelector(resolutionSelector).build()
+        ImageCapture.Builder()
+            .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+            .setResolutionSelector(resolutionSelector)
+            .build()
     }
 
     var fotoMarcada by remember { mutableStateOf<Bitmap?>(null) }
     var processando by remember { mutableStateOf(false) }
     var deteccoesAtuais by remember { mutableStateOf<List<Deteccao>>(emptyList()) }
+    val configuracao = LocalConfiguration.current
+
+    LaunchedEffect(configuracao.orientation) {
+        val rotacaoTela = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            context.display?.rotation ?: Surface.ROTATION_0
+        } else {
+            @Suppress("DEPRECATION")
+            (context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay.rotation
+        }
+        imageCapture.targetRotation = rotacaoTela
+    }
 
     DisposableEffect(Unit) {
         onDispose { detector.fechar() }
@@ -122,203 +142,289 @@ fun camera(onVoltar: () -> Unit) {
         }
     }
 
-    Scaffold(
-        bottomBar = {
-            if (!processando) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(100.dp)
-                        .background(Color(0xFF87CEFF))
-                        .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceAround,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (fotoMarcada == null) {
-                        IconButton(onClick = { galleryLauncher.launch("image/*") }, enabled = !processando) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.gallery_icon),
-                                contentDescription = "Galeria",
-                                tint = Color.Black
-                            )
+    val dispararFoto: () -> Unit = {
+        processando = true
+        imageCapture.takePicture(
+            ContextCompat.getMainExecutor(context),
+            object : ImageCapture.OnImageCapturedCallback() {
+                override fun onCaptureSuccess(image: ImageProxy) {
+                    val bitmapRotacionado = image.toBitmapRotacionado()
+                    image.close()
+                    fotoMarcada = bitmapRotacionado
+
+                    scope.launch {
+                        val (resultado, deteccoes) = withContext(Dispatchers.Default) {
+                            val lista = detector.detectar(bitmapRotacionado)
+                            Pair(desenharCaixas(bitmapRotacionado, lista), lista)
                         }
+                        deteccoesAtuais = deteccoes
+                        fotoMarcada = resultado
+                        processando = false
+                    }
+                }
 
-                        IconButton(
-                            enabled = temPermissao && !processando,
-                            onClick = {
-                                processando = true
-                                imageCapture.takePicture(
-                                    ContextCompat.getMainExecutor(context),
-                                    object : ImageCapture.OnImageCapturedCallback() {
-                                        override fun onCaptureSuccess(image: ImageProxy) {
-                                            val bitmapRotacionado = image.toBitmapRotacionado()
-                                            image.close()
-                                            fotoMarcada = bitmapRotacionado
+                override fun onError(exception: ImageCaptureException) {
+                    exception.printStackTrace()
+                    processando = false
+                }
+            }
+        )
+    }
 
-                                            scope.launch {
-                                                val (resultado, deteccoes) = withContext(Dispatchers.Default) {
-                                                    val lista = detector.detectar(bitmapRotacionado)
-                                                    Pair(desenharCaixas(bitmapRotacionado, lista), lista)
-                                                }
-                                                deteccoesAtuais = deteccoes
-                                                fotoMarcada = resultado
-                                                processando = false
-                                            }
-                                        }
+    Scaffold(containerColor = Color.Black) { innerPadding ->
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            val telaDeitada = maxWidth > maxHeight
+            val tamanhoBarra = if (telaDeitada) {
+                (maxWidth * 0.12f).coerceIn(64.dp, 88.dp)
+            } else {
+                (maxHeight * 0.12f).coerceIn(64.dp, 92.dp)
+            }
+            val maxAlturaCard = if (telaDeitada) maxHeight * 0.45f else maxHeight * 0.25f
+            val maxLarguraCard = if (telaDeitada) maxWidth * 0.42f else maxWidth
 
-                                        override fun onError(exception: ImageCaptureException) {
-                                            exception.printStackTrace()
-                                            processando = false
-                                        }
+            @Composable
+            fun BoxScope.conteudoVisor() {
+                if (fotoMarcada != null) {
+                    Image(
+                        bitmap = fotoMarcada!!.asImageBitmap(),
+                        contentDescription = "Foto processada",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit
+                    )
+                    if (!processando) {
+                        Card(
+                            modifier = Modifier
+                                .align(if (telaDeitada) Alignment.BottomStart else Alignment.BottomCenter)
+                                .widthIn(max = maxLarguraCard)
+                                .then(if (telaDeitada) Modifier else Modifier.fillMaxWidth())
+                                .heightIn(max = maxAlturaCard)
+                                .padding(12.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = Color.White.copy(alpha = 0.9f)
+                            )
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .padding(12.dp)
+                                    .verticalScroll(rememberScrollState())
+                            ) {
+                                Text(
+                                    text = "Identificados:",
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.Black
+                                )
+                                if (deteccoesAtuais.isEmpty()) {
+                                    Text(text = "Nenhum produto encontrado.", color = Color.DarkGray)
+                                } else {
+                                    val contagem = deteccoesAtuais.groupingBy { it.label }.eachCount()
+                                    contagem.forEach { (produto, qtd) ->
+                                        Text(text = "• ${qtd}x $produto", color = Color.Black)
                                     }
-                                )
+                                }
                             }
+                        }
+                    }
+                } else if (temPermissao) {
+                    AndroidView(
+                        factory = { ctx ->
+                            val previewView = PreviewView(ctx).apply {
+                                scaleType = PreviewView.ScaleType.FIT_CENTER
+                            }
+                            val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
+
+                            cameraProviderFuture.addListener({
+                                val cameraProvider = cameraProviderFuture.get()
+                                val preview = Preview.Builder()
+                                    .setResolutionSelector(resolutionSelector)
+                                    .build()
+                                    .also {
+                                        it.surfaceProvider = previewView.surfaceProvider
+                                    }
+                                val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
+                                try {
+                                    cameraProvider.unbindAll()
+                                    val camera = cameraProvider.bindToLifecycle(
+                                        lifecycleOwner,
+                                        cameraSelector,
+                                        preview,
+                                        imageCapture
+                                    )
+                                    previewView.setOnTouchListener { view, event ->
+                                        if (event.action == MotionEvent.ACTION_UP) {
+                                            val point = previewView.meteringPointFactory.createPoint(event.x, event.y)
+                                            val action = FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF)
+                                                .setAutoCancelDuration(3, TimeUnit.SECONDS)
+                                                .build()
+                                            camera.cameraControl.startFocusAndMetering(action)
+                                            view.performClick()
+                                        }
+                                        true
+                                    }
+                                } catch (e: Exception) {
+                                    e.printStackTrace()
+                                }
+                            }, ContextCompat.getMainExecutor(ctx))
+
+                            previewView
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+
+                if (processando) {
+                    CircularProgressIndicator(color = Color(0xFF87CEFF))
+                }
+            }
+
+            if (telaDeitada) {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        conteudoVisor()
+                    }
+
+                    if (!processando) {
+                        Column(
+                            modifier = Modifier
+                                .width(tamanhoBarra)
+                                .fillMaxHeight()
+                                .background(Color(0xFF87CEFF))
+                                .padding(vertical = 12.dp),
+                            verticalArrangement = Arrangement.SpaceAround,
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.camera_icon),
-                                contentDescription = "Tirar foto",
-                                tint = Color.Black,
-                                modifier = Modifier.size(36.dp)
+                            botoesControle(
+                                fotoExiste = fotoMarcada != null,
+                                temPermissao = temPermissao,
+                                processando = processando,
+                                onGaleria = { galleryLauncher.launch("image/*") },
+                                onCapturar = dispararFoto,
+                                onNovaFoto = {
+                                    fotoMarcada = null
+                                    deteccoesAtuais = emptyList()
+                                },
+                                onVoltar = onVoltar
                             )
                         }
+                    }
+                }
+            } else {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        conteudoVisor()
+                    }
 
-                        IconButton(onClick = onVoltar, enabled = !processando) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.back_icon),
-                                contentDescription = "Voltar",
-                                tint = Color.Black
-                            )
-                        }
-                    } else {
-                        TextButton(
-                            onClick = {
-                                fotoMarcada = null
-                                deteccoesAtuais = emptyList()
-                            }
+                    if (!processando) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(tamanhoBarra)
+                                .background(Color(0xFF87CEFF))
+                                .padding(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.SpaceAround,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.camera_icon),
-                                    contentDescription = "Tirar outra foto",
-                                    tint = Color.Black
-                                )
-                                Text(
-                                    text = "Outra foto",
-                                    color = Color.Black,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-
-                        TextButton(onClick = onVoltar) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.back_icon),
-                                    contentDescription = "Tela inicial",
-                                    tint = Color.Black
-                                )
-                                Text(
-                                    text = "Tela inicial",
-                                    color = Color.Black,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
+                            botoesControle(
+                                fotoExiste = fotoMarcada != null,
+                                temPermissao = temPermissao,
+                                processando = processando,
+                                onGaleria = { galleryLauncher.launch("image/*") },
+                                onCapturar = dispararFoto,
+                                onNovaFoto = {
+                                    fotoMarcada = null
+                                    deteccoesAtuais = emptyList()
+                                },
+                                onVoltar = onVoltar
+                            )
                         }
                     }
                 }
             }
         }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-            contentAlignment = Alignment.Center
+    }
+}
+
+@Composable
+private fun botoesControle(
+    fotoExiste: Boolean,
+    temPermissao: Boolean,
+    processando: Boolean,
+    onGaleria: () -> Unit,
+    onCapturar: () -> Unit,
+    onNovaFoto: () -> Unit,
+    onVoltar: () -> Unit
+) {
+    if (!fotoExiste) {
+        IconButton(onClick = onGaleria, enabled = !processando) {
+            Icon(
+                painter = painterResource(id = R.drawable.gallery_icon),
+                contentDescription = "Galeria",
+                tint = Color.Black
+            )
+        }
+
+        IconButton(
+            enabled = temPermissao && !processando,
+            onClick = onCapturar
         ) {
-            if (fotoMarcada != null) {
-                Image(
-                    bitmap = fotoMarcada!!.asImageBitmap(),
-                    contentDescription = "Foto processada",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit
+            Icon(
+                painter = painterResource(id = R.drawable.camera_icon),
+                contentDescription = "Tirar foto",
+                tint = Color.Black,
+                modifier = Modifier.size(36.dp)
+            )
+        }
+
+        IconButton(onClick = onVoltar, enabled = !processando) {
+            Icon(
+                painter = painterResource(id = R.drawable.back_icon),
+                contentDescription = "Voltar",
+                tint = Color.Black
+            )
+        }
+    } else {
+        TextButton(onClick = onNovaFoto) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    painter = painterResource(id = R.drawable.camera_icon),
+                    contentDescription = "Tirar outra foto",
+                    tint = Color.Black
                 )
-                if (!processando) {
-                    Card(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .heightIn(max = 180.dp)
-                            .padding(16.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = Color.White.copy(alpha = 0.9f)
-                        )
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp).verticalScroll(rememberScrollState())) {
-                            Text(
-                                text = "Identificados:",
-                                fontWeight = FontWeight.Bold,
-                                color = Color.Black
-                            )
-                            if (deteccoesAtuais.isEmpty()) {
-                                Text(text = "Nenhum produto encontrado.", color = Color.DarkGray)
-                            } else {
-                                val contagem = deteccoesAtuais.groupingBy { it.label }.eachCount()
-                                contagem.forEach { (produto, qtd) ->
-                                    Text(text = "• ${qtd}x $produto", color = Color.Black)
-                                }
-                            }
-                        }
-                    }
-                }
-            } else if (temPermissao) {
-                AndroidView(
-                    factory = { ctx ->
-                        val previewView = PreviewView(ctx).apply {
-                            scaleType = PreviewView.ScaleType.FIT_CENTER
-                        }
-                        val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
-
-                        cameraProviderFuture.addListener({
-                            val cameraProvider = cameraProviderFuture.get()
-                            val preview = Preview.Builder()
-                                .setResolutionSelector(resolutionSelector)
-                                .build()
-                                .also {
-                                    it.surfaceProvider = previewView.surfaceProvider
-                                }
-                            val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
-                            try {
-                                cameraProvider.unbindAll()
-                                val camera = cameraProvider.bindToLifecycle(
-                                    lifecycleOwner,
-                                    cameraSelector,
-                                    preview, imageCapture
-                                )
-                                previewView.setOnTouchListener { view, event ->
-                                    if(event.action == MotionEvent.ACTION_UP){
-                                        val point = previewView.meteringPointFactory.createPoint(event.x, event.y)
-                                        val action = FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF)
-                                            .setAutoCancelDuration(3, TimeUnit.SECONDS).build()
-                                        camera.cameraControl.startFocusAndMetering(action)
-                                        view.performClick()
-                                    }
-                                    true
-                                }
-                            } catch (e: Exception) {
-                                e.printStackTrace()
-                            }
-                        }, ContextCompat.getMainExecutor(ctx))
-
-                        previewView
-                    },
-                    modifier = Modifier.fillMaxSize()
+                Text(
+                    text = "Outra foto",
+                    color = Color.Black,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
                 )
             }
+        }
 
-            if (processando) {
-                CircularProgressIndicator(color = Color(0xFF87CEFF))
+        TextButton(onClick = onVoltar) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    painter = painterResource(id = R.drawable.back_icon),
+                    contentDescription = "Tela inicial",
+                    tint = Color.Black
+                )
+                Text(
+                    text = "Tela inicial",
+                    color = Color.Black,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }
