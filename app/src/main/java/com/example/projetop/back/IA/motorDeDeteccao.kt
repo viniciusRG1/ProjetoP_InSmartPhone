@@ -8,6 +8,11 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.RectF
 import android.util.Log
+import com.example.projetop.back.IA.regras.BlocoProduto
+import com.example.projetop.back.IA.regras.CaixaDetectada
+import com.example.projetop.back.IA.regras.ErroBloco
+import com.example.projetop.back.IA.regras.ServicoAbsorcaoBlocos
+import com.example.projetop.back.IA.regras.ServicoMontagemBlocos
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -17,9 +22,15 @@ data class Deteccao(
     val box: RectF
 )
 
+data class ResultadoDeteccao(
+    val deteccoes: List<Deteccao>,
+    val blocos: List<BlocoProduto>,
+    val errosBlocos: List<ErroBloco>
+)
+
 class motorDeDeteccao(
     context: Context,
-    private val confThreshold: Float = 0.4f,
+    private val confThreshold: Float = 0.6f,
     private val iouThreshold: Float = 0.3f
 ) {
     private val env = OrtEnvironment.getEnvironment()
@@ -29,6 +40,8 @@ class motorDeDeteccao(
         .bufferedReader()
         .readLines()
         .filter { it.isNotBlank() }
+    private val servicoBlocos = ServicoMontagemBlocos()
+    private val servicoAbsorcao = ServicoAbsorcaoBlocos()
 
     fun detectar(bitmap: Bitmap): List<Deteccao> {
         val (padded, scale, padX, padY) = aplicarLetterbox(bitmap, 640)
@@ -102,6 +115,22 @@ class motorDeDeteccao(
         return aplicarNMS(candidatos)
     }
 
+    fun detectarComBlocos(bitmap: Bitmap): ResultadoDeteccao {
+        val deteccoes = detectar(bitmap)
+        val caixas = deteccoes.map {
+            CaixaDetectada(
+                tag = it.label,
+                x1 = it.box.left * bitmap.width,
+                y1 = it.box.top * bitmap.height,
+                x2 = it.box.right * bitmap.width,
+                y2 = it.box.bottom * bitmap.height
+            )
+        }
+        val blocosIniciais = servicoBlocos.montarBlocos(caixas)
+        val resultadoFinal = servicoAbsorcao.absorverIntrusos(caixas, blocosIniciais)
+        return ResultadoDeteccao(deteccoes, resultadoFinal.blocos, resultadoFinal.erros)
+    }
+
     private fun aplicarLetterbox(src: Bitmap, target: Int): LetterboxResult {
         val scale = minOf(target.toFloat() / src.width, target.toFloat() / src.height)
         val newW = (src.width * scale).toInt()
@@ -160,7 +189,6 @@ class motorDeDeteccao(
 
         return if (union <= 0f) 0f else inter / union
     }
-
 
     fun fechar() {
         session.close()

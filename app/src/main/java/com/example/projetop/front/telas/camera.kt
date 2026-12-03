@@ -52,6 +52,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.projetop.R
 import com.example.projetop.back.IA.Deteccao
 import com.example.projetop.back.IA.motorDeDeteccao
+import com.example.projetop.back.IA.regras.BlocoProduto
+import com.example.projetop.back.IA.regras.ErroBloco
+import com.example.projetop.front.telas.aplicacaoRegras.DesenhoBlocos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -63,6 +66,7 @@ fun camera(onVoltar: () -> Unit) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val detector = remember { motorDeDeteccao(context) }
+    val desenhoBlocos = remember { DesenhoBlocos() }
 
     val resolutionSelector = remember {
         ResolutionSelector.Builder()
@@ -85,6 +89,8 @@ fun camera(onVoltar: () -> Unit) {
     var fotoMarcada by remember { mutableStateOf<Bitmap?>(null) }
     var processando by remember { mutableStateOf(false) }
     var deteccoesAtuais by remember { mutableStateOf<List<Deteccao>>(emptyList()) }
+    var blocosAtuais by remember { mutableStateOf<List<BlocoProduto>>(emptyList()) }
+    var errosAtuais by remember { mutableStateOf<List<ErroBloco>>(emptyList()) }
     val configuracao = LocalConfiguration.current
 
     LaunchedEffect(configuracao.orientation) {
@@ -124,11 +130,15 @@ fun camera(onVoltar: () -> Unit) {
                 val bmp = withContext(Dispatchers.IO) { uriParaBitmap(context, it) }
                 if (bmp != null) {
                     fotoMarcada = bmp
-                    val (resultado, deteccoes) = withContext(Dispatchers.Default) {
-                        val lista = detector.detectar(bmp)
-                        Pair(desenharCaixas(bmp, lista), lista)
+                    val (resultado, analise) = withContext(Dispatchers.Default) {
+                        val res = detector.detectarComBlocos(bmp)
+                        val imgCaixas = desenharCaixas(bmp, res.deteccoes)
+                        val imgFinal = desenhoBlocos.desenhar(imgCaixas, res.blocos)
+                        Pair(imgFinal, res)
                     }
-                    deteccoesAtuais = deteccoes
+                    deteccoesAtuais = analise.deteccoes
+                    blocosAtuais = analise.blocos
+                    errosAtuais = analise.errosBlocos
                     fotoMarcada = resultado
                 }
                 processando = false
@@ -153,11 +163,15 @@ fun camera(onVoltar: () -> Unit) {
                     fotoMarcada = bitmapRotacionado
 
                     scope.launch {
-                        val (resultado, deteccoes) = withContext(Dispatchers.Default) {
-                            val lista = detector.detectar(bitmapRotacionado)
-                            Pair(desenharCaixas(bitmapRotacionado, lista), lista)
+                        val (resultado, analise) = withContext(Dispatchers.Default) {
+                            val res = detector.detectarComBlocos(bitmapRotacionado)
+                            val imgCaixas = desenharCaixas(bitmapRotacionado, res.deteccoes)
+                            val imgFinal = desenhoBlocos.desenhar(imgCaixas, res.blocos)
+                            Pair(imgFinal, res)
                         }
-                        deteccoesAtuais = deteccoes
+                        deteccoesAtuais = analise.deteccoes
+                        blocosAtuais = analise.blocos
+                        errosAtuais = analise.errosBlocos
                         fotoMarcada = resultado
                         processando = false
                     }
@@ -223,6 +237,20 @@ fun camera(onVoltar: () -> Unit) {
                                     val contagem = deteccoesAtuais.groupingBy { it.label }.eachCount()
                                     contagem.forEach { (produto, qtd) ->
                                         Text(text = "• ${qtd}x $produto", color = Color.Black)
+                                    }
+                                }
+                                if (errosAtuais.isNotEmpty()) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(
+                                        text = "Problemas:",
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.Red
+                                    )
+                                    errosAtuais.forEach { erro ->
+                                        Text(
+                                            text = "• ${erro.tagEncontrada} (esperado: ${erro.tagEsperada})",
+                                            color = Color.Red
+                                        )
                                     }
                                 }
                             }
@@ -310,6 +338,8 @@ fun camera(onVoltar: () -> Unit) {
                                 onNovaFoto = {
                                     fotoMarcada = null
                                     deteccoesAtuais = emptyList()
+                                    blocosAtuais = emptyList()
+                                    errosAtuais = emptyList()
                                 },
                                 onVoltar = onVoltar
                             )
@@ -346,6 +376,8 @@ fun camera(onVoltar: () -> Unit) {
                                 onNovaFoto = {
                                     fotoMarcada = null
                                     deteccoesAtuais = emptyList()
+                                    blocosAtuais = emptyList()
+                                    errosAtuais = emptyList()
                                 },
                                 onVoltar = onVoltar
                             )

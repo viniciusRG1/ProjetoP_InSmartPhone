@@ -1,4 +1,6 @@
 AguaAdv5L
+AguaGasAdv500ml
+AguaMineiro1,5L
 AguaMineiroBaby
 AguaTonicaAdv1,5L
 AguaTonicaAdvLata
@@ -6,7 +8,9 @@ AguaTonicaMineiroLata
 AguaTonicaZeroAdvLata
 ColaAdv
 ColaAdv2L
+ColaAdv600mL
 ColaAdv600ml
+ColaAdv6]
 ColaAdvLata
 FardoAguaAdv
 FardoAguaAdv1,5L
@@ -40,6 +44,7 @@ FardoGuaranaAdv2L
 FardoGuaranaAdv600ml
 FardoGuaranaAdvLata
 FardoGuaranaMineiro2L
+FardoGuaranaMineiro600mL
 FardoGuaranaMineiro600ml
 FardoGuaranaMineiroBaby
 FardoGuaranaMineiroBabyZero
@@ -95,6 +100,8 @@ aguaGasAdv1,5L
 aguaGasAdv500ml
 aguaGasMineiro500ml
 aguaMineiro1,5L
+aguaMineiroBaby
+mineiroBaby
 mineiroBabyZero
 mineiroFardobaby
 mineirobaby
