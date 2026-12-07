@@ -15,6 +15,7 @@ import com.example.projetop.back.IA.regras.ServicoAbsorcaoBlocos
 import com.example.projetop.back.IA.regras.ServicoMontagemBlocos
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import com.example.projetop.back.IA.regras.corrigirTagsPosDeteccao
 
 data class Deteccao(
     val label: String,
@@ -126,11 +127,21 @@ class motorDeDeteccao(
                 y2 = it.box.bottom * bitmap.height
             )
         }
-        val blocosIniciais = servicoBlocos.montarBlocos(caixas)
-        val resultadoFinal = servicoAbsorcao.absorverIntrusos(caixas, blocosIniciais)
-        return ResultadoDeteccao(deteccoes, resultadoFinal.blocos, resultadoFinal.erros)
-    }
 
+        val caixasCorrigidas = corrigirTagsPosDeteccao(
+            deteccoes = caixas,
+            larguraImagem = bitmap.width.toFloat(),
+            alturaImagem = bitmap.height.toFloat()
+        )
+
+        val deteccoesCorrigidas = deteccoes.mapIndexed { index, deteccao ->
+            deteccao.copy(label = caixasCorrigidas[index].tag)
+        }
+
+        val blocosIniciais = servicoBlocos.montarBlocos(caixasCorrigidas)
+        val resultadoFinal = servicoAbsorcao.absorverIntrusos(caixasCorrigidas, blocosIniciais)
+        return ResultadoDeteccao(deteccoesCorrigidas, resultadoFinal.blocos, resultadoFinal.erros)
+    }
     private fun aplicarLetterbox(src: Bitmap, target: Int): LetterboxResult {
         val scale = minOf(target.toFloat() / src.width, target.toFloat() / src.height)
         val newW = (src.width * scale).toInt()
