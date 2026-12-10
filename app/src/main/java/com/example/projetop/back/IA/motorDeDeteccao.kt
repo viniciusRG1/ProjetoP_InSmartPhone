@@ -127,20 +127,23 @@ class motorDeDeteccao(
                 y2 = it.box.bottom * bitmap.height
             )
         }
-
+    /*
         val caixasCorrigidas = corrigirTagsPosDeteccao(
             deteccoes = caixas,
             larguraImagem = bitmap.width.toFloat(),
             alturaImagem = bitmap.height.toFloat()
         )
 
+
         val deteccoesCorrigidas = deteccoes.mapIndexed { index, deteccao ->
             deteccao.copy(label = caixasCorrigidas[index].tag)
         }
 
-        val blocosIniciais = servicoBlocos.montarBlocos(caixasCorrigidas)
-        val resultadoFinal = servicoAbsorcao.absorverIntrusos(caixasCorrigidas, blocosIniciais)
-        return ResultadoDeteccao(deteccoesCorrigidas, resultadoFinal.blocos, resultadoFinal.erros)
+*/
+        val blocosIniciais = servicoBlocos.montarBlocos(caixas)
+        val resultadoFinal = servicoAbsorcao.absorverIntrusos(caixas, blocosIniciais)
+        return ResultadoDeteccao(deteccoes, resultadoFinal.blocos, resultadoFinal.erros)
+
     }
     private fun aplicarLetterbox(src: Bitmap, target: Int): LetterboxResult {
         val scale = minOf(target.toFloat() / src.width, target.toFloat() / src.height)

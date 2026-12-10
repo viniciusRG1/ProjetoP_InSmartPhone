@@ -43,4 +43,5 @@ class DesenhoBlocos {
         val matiz = (indice * 137.508f) % 360f
         return Color.HSVToColor(floatArrayOf(matiz, 0.9f, 0.95f))
     }
+
 }

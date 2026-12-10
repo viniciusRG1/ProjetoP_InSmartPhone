@@ -133,13 +133,11 @@ class ServicoAbsorcaoBlocos(
                             (direcoes.size >= 3 || direcoes in combinacoesPermitidas)
 
                     if (ponteEntreBlocos || cercadoPorBloco) {
-                        val blocoPrincipal = blocosTocando.maxBy { it.caixas.size }
-
-                        for (blocoSecundario in blocosTocando) {
-                            if (blocoSecundario != blocoPrincipal) {
-                                blocoPrincipal.caixas.addAll(blocoSecundario.caixas)
-                                blocosDissolvidos.add(blocoSecundario)
-                                blocoSecundario.caixas.clear()
+                        val blocosLaterais = blocosTocando.filter { bloco ->
+                            bloco.caixas.any { caixaY ->
+                                caixaY.tag == tagAlvo && unidade.caixas.any { caixaX ->
+                                    saoVizinhosLaterais(caixaX, caixaY, fatorTolerancia)
+                                }
                             }
                         }
 
@@ -148,7 +146,27 @@ class ServicoAbsorcaoBlocos(
                             blocoOrigem.caixas.clear()
                         }
 
-                        blocoPrincipal.caixas.addAll(unidade.caixas)
+                        if (blocosLaterais.isNotEmpty()) {
+                            val blocoPrincipal = blocosLaterais.maxBy { it.caixas.size }
+
+                            for (blocoSecundario in blocosLaterais) {
+                                if (blocoSecundario != blocoPrincipal) {
+                                    blocoPrincipal.caixas.addAll(blocoSecundario.caixas)
+                                    blocosDissolvidos.add(blocoSecundario)
+                                    blocoSecundario.caixas.clear()
+                                }
+                            }
+
+                            blocoPrincipal.caixas.addAll(unidade.caixas)
+                        } else if (unidade.caixas.size >= 2) {
+                            blocosAtivos.add(
+                                BlocoMutavel(
+                                    tag = tagAlvo,
+                                    caixas = unidade.caixas.toMutableList()
+                                )
+                            )
+                        }
+
                         caixasAbsorvidas.addAll(unidade.caixas)
 
                         for (caixaIntrusa in unidade.caixas) {

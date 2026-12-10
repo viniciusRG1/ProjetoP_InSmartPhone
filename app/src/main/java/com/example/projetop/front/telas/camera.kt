@@ -493,6 +493,15 @@ private fun ImageProxy.toBitmapRotacionado(): Bitmap {
 private fun desenharCaixas(original: Bitmap, deteccoes: List<Deteccao>): Bitmap {
     val copia = original.copy(Bitmap.Config.ARGB_8888, true)
     val canvas = Canvas(copia)
+    val margem = 8f
+
+
+    val pincelTexto = Paint().apply {
+        color = android.graphics.Color.WHITE
+        textSize = (original.width * 0.025f).coerceAtLeast(28f)
+        isFakeBoldText = true
+        isAntiAlias = true
+    }
 
     val paintCaixa = Paint().apply {
         style = Paint.Style.STROKE
@@ -506,8 +515,19 @@ private fun desenharCaixas(original: Bitmap, deteccoes: List<Deteccao>): Bitmap 
         val top = det.box.top * copia.height
         val right = det.box.right * copia.width
         val bottom = det.box.bottom * copia.height
+        val alturaPx = kotlin.math.abs(top - bottom).toInt()
+        val textoH = "H: ${alturaPx}px"
 
         canvas.drawRect(left, top, right, bottom, paintCaixa)
+
+        canvas.drawText(
+            textoH,
+            left + margem,
+            top - margem,
+            pincelTexto
+        )
+
+
     }
 
     return copia
@@ -517,3 +537,4 @@ private fun corDaClasse(classe: String): Int {
     val hue = ((classe.hashCode() * 137) and 0x7FFFFFFF) % 360
     return android.graphics.Color.HSVToColor(floatArrayOf(hue.toFloat(), 0.9f, 0.95f))
 }
+
