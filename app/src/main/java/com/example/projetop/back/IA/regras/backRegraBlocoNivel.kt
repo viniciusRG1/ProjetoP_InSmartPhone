@@ -22,7 +22,7 @@ private class ElementoHorizontalNivel(
 )
 
 internal class ServicoMontagemNiveis(
-    private val fatorTolerancia: Float = 0.35f
+    private val fatorTolerancia: Float = 0.25f
 ) {
     fun montarNiveis(
         todasCaixas: List<CaixaDetectada>,
@@ -68,7 +68,6 @@ internal class ServicoMontagemNiveis(
 
         return ResultadoMontagemNiveis(blocosNiveis, errosAdvAbsorvidos)
     }
-
     private fun coletarUnidadesAdv(
         todasCaixas: List<CaixaDetectada>,
         blocosProdutos: List<BlocoProduto>,

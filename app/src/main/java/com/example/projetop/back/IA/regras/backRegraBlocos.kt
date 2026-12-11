@@ -176,7 +176,7 @@ class ServicoMontagemBlocos(
                 }
             }
 
-            if (grupo.size >= 2) {
+            if (grupo.size >= 1) {
                 val minX = grupo.minOf { it.x1 }
                 val minY = grupo.minOf { it.y1 }
                 val maxX = grupo.maxOf { it.x2 }

@@ -569,17 +569,9 @@ private fun desenharCaixas(original: Bitmap, deteccoes: List<Deteccao>): Bitmap 
         val top = det.box.top * copia.height
         val right = det.box.right * copia.width
         val bottom = det.box.bottom * copia.height
-        val alturaPx = kotlin.math.abs(top - bottom).toInt()
-        val textoH = "H: ${alturaPx}px"
 
         canvas.drawRect(left, top, right, bottom, paintCaixa)
 
-        canvas.drawText(
-            textoH,
-            left + margem,
-            top - margem,
-            pincelTexto
-        )
     }
 
     return copia

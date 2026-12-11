@@ -55,6 +55,48 @@ class ServicoRegraNivel(
 ) {
     private val servicoMontagem = ServicoMontagemNiveis(fatorTolerancia)
     private val servicoValidacao = ServicoValidacaoNivel()
+    /*
+    fun absorverNiveis(todosNiveis: List<BlocoNivel>){
+
+        val erros = mutableListOf<ErroNivel>()
+
+        for (central in todosNiveis) {
+            val centroX = (central.x1 + central.x2) / 2f
+
+            val candidatosAoLado = todosNiveis.filter { lateral ->
+                if (lateral === central) return@filter false
+                val centroXOutroNivel = (lateral.x1 + lateral.x2) / 2f
+                val estaAcima = centroXOutroNivel < centroX && lateral.y2 <= centroX
+                val sobreposicaoX = min(lateral.y2, central.y2) - max(lateral.y1, central.y1)
+                val larguraMinima = min(lateral.largura, lateral.largura)
+                estaAcima && sobreposicaoX >= larguraMinima * 0.25f
+            }
+
+            val diretamenteAoLado = candidatosAoLado.filter { superior ->
+                val centroLateralX = (superior.x1 + superior.x2) / 2f
+                candidatosAoLado.none { intermediario ->
+                    if (intermediario === superior) return@none false
+                    val centroInterX = (intermediario.x1 + intermediario.x2) / 2f
+                    val sobreposicaoY = min(superior.y2, intermediario.y2) - max(superior.y1, intermediario.y1)
+                    val larguraMinima = min(superior.largura, intermediario.largura)
+                    centroInterX in centroLateralX..centroX &&
+                            sobreposicaoY >= larguraMinima * 0.25f
+                }
+            }
+
+            for (lateral in diretamenteAoLado) {
+                if (lateral.nivel.ordem > central.nivel.ordem) {
+                    erros.add(
+                        ErroNivel(
+                            blocoInferior = central,
+                            blocoSuperior = lateral,
+                            niveisPermitidosAcima = niveisPermitidos
+                        )
+                    )
+                }
+            }
+        }
+    }*/
 
     fun processarNiveis(
         todasCaixas: List<CaixaDetectada>,
