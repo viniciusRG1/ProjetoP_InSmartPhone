@@ -8,14 +8,19 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.RectF
 import android.util.Log
+import com.example.projetop.back.IA.regras.BlocoNivel
 import com.example.projetop.back.IA.regras.BlocoProduto
 import com.example.projetop.back.IA.regras.CaixaDetectada
+import com.example.projetop.back.IA.regras.ErroAbsorcaoNivelAdv
 import com.example.projetop.back.IA.regras.ErroBloco
+import com.example.projetop.back.IA.regras.ErroNivel
+import com.example.projetop.back.IA.regras.NivelRegra
 import com.example.projetop.back.IA.regras.ServicoAbsorcaoBlocos
 import com.example.projetop.back.IA.regras.ServicoMontagemBlocos
+import com.example.projetop.back.IA.regras.ServicoRegraNivel
+import com.example.projetop.back.IA.regras.corrigirTagsPosDeteccao
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import com.example.projetop.back.IA.regras.corrigirTagsPosDeteccao
 
 data class Deteccao(
     val label: String,
@@ -26,7 +31,11 @@ data class Deteccao(
 data class ResultadoDeteccao(
     val deteccoes: List<Deteccao>,
     val blocos: List<BlocoProduto>,
-    val errosBlocos: List<ErroBloco>
+    val errosBlocos: List<ErroBloco>,
+    val blocosNiveis: List<BlocoNivel>,
+    val niveisCriados: List<NivelRegra>,
+    val errosNiveis: List<ErroNivel>,
+    val errosAdvAbsorvidos: List<ErroAbsorcaoNivelAdv>
 )
 
 class motorDeDeteccao(
@@ -43,6 +52,7 @@ class motorDeDeteccao(
         .filter { it.isNotBlank() }
     private val servicoBlocos = ServicoMontagemBlocos()
     private val servicoAbsorcao = ServicoAbsorcaoBlocos()
+    private val servicoNiveis = ServicoRegraNivel()
 
     fun detectar(bitmap: Bitmap): List<Deteccao> {
         val (padded, scale, padX, padY) = aplicarLetterbox(bitmap, 640)
@@ -127,24 +137,32 @@ class motorDeDeteccao(
                 y2 = it.box.bottom * bitmap.height
             )
         }
-    /*
-        val caixasCorrigidas = corrigirTagsPosDeteccao(
-            deteccoes = caixas,
-            larguraImagem = bitmap.width.toFloat(),
-            alturaImagem = bitmap.height.toFloat()
-        )
+        /*
+                val caixasCorrigidas = corrigirTagsPosDeteccao(
+                    deteccoes = caixas,
+                    larguraImagem = bitmap.width.toFloat(),
+                    alturaImagem = bitmap.height.toFloat()
+                )
 
-
-        val deteccoesCorrigidas = deteccoes.mapIndexed { index, deteccao ->
-            deteccao.copy(label = caixasCorrigidas[index].tag)
-        }
-
-*/
+                val deteccoesCorrigidas = deteccoes.mapIndexed { index, deteccao ->
+                    deteccao.copy(label = caixasCorrigidas[index].tag)
+                }
+        */
         val blocosIniciais = servicoBlocos.montarBlocos(caixas)
         val resultadoFinal = servicoAbsorcao.absorverIntrusos(caixas, blocosIniciais)
-        return ResultadoDeteccao(deteccoes, resultadoFinal.blocos, resultadoFinal.erros)
+        val resultadoNiveis = servicoNiveis.processarNiveis(caixas, resultadoFinal.blocos)
 
+        return ResultadoDeteccao(
+            deteccoes = deteccoes,
+            blocos = resultadoFinal.blocos,
+            errosBlocos = resultadoFinal.erros,
+            blocosNiveis = resultadoNiveis.blocosNiveis,
+            niveisCriados = resultadoNiveis.niveisCriados,
+            errosNiveis = resultadoNiveis.errosNiveis,
+            errosAdvAbsorvidos = resultadoNiveis.errosAdvAbsorvidos
+        )
     }
+
     private fun aplicarLetterbox(src: Bitmap, target: Int): LetterboxResult {
         val scale = minOf(target.toFloat() / src.width, target.toFloat() / src.height)
         val newW = (src.width * scale).toInt()

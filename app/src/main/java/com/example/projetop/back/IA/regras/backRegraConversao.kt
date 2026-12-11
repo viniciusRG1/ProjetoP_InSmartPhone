@@ -1,7 +1,5 @@
 package com.example.projetop.back.IA.regras
 
-import com.example.projetop.back.IA.tags2L
-import com.example.projetop.back.IA.tagsLata
 import kotlin.math.abs
 import kotlin.math.hypot
 
@@ -9,7 +7,26 @@ private val CaixaDetectada.alturaPx: Float get() = abs(y2 - y1)
 private val CaixaDetectada.xCentro: Float get() = (x1 + x2) / 2f
 private val CaixaDetectada.yCentro: Float get() = (y1 + y2) / 2f
 
+private val tagsLata = setOf(
+    "TonicaAdvLataPadrao",
+    "TonicaMineiroLataPadrao",
+    "ColaAdvLataPadrao",
+    "ColaZapFardoLataPadrao",
+    "FrutaMineiroLataPadrao",
+    "GuaranaMineiroLataPadrao",
+    "GuaranaZeroMineiroLataPadrao",
+    "ColaZapLataPadrao",
+    "FrutaAdvLataPadrao",
+    "GuaranaAdvLataPadrao",
+)
 
+private val tags2L = setOf(
+    "ColaAdvGarrafa2L",
+    "GuaranaMineiroGarrafa2L",
+    "GuaranaZeroMineiroGarrafa2L",
+    "ColaZapGarrafa2L",
+    "FrutaMineiroGarrafa2L",
+)
 
 private fun obterGrupo(tag: String): String = when {
     tag in tagsLata -> "Lata"

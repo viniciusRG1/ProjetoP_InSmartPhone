@@ -52,8 +52,12 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.projetop.R
 import com.example.projetop.back.IA.Deteccao
 import com.example.projetop.back.IA.motorDeDeteccao
+import com.example.projetop.back.IA.regras.BlocoNivel
 import com.example.projetop.back.IA.regras.BlocoProduto
+import com.example.projetop.back.IA.regras.ErroAbsorcaoNivelAdv
 import com.example.projetop.back.IA.regras.ErroBloco
+import com.example.projetop.back.IA.regras.ErroNivel
+import com.example.projetop.back.IA.regras.NivelRegra
 import com.example.projetop.front.telas.aplicacaoRegras.DesenhoBlocos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -91,6 +95,10 @@ fun camera(onVoltar: () -> Unit) {
     var deteccoesAtuais by remember { mutableStateOf<List<Deteccao>>(emptyList()) }
     var blocosAtuais by remember { mutableStateOf<List<BlocoProduto>>(emptyList()) }
     var errosAtuais by remember { mutableStateOf<List<ErroBloco>>(emptyList()) }
+    var blocosNiveisAtuais by remember { mutableStateOf<List<BlocoNivel>>(emptyList()) }
+    var niveisCriadosAtuais by remember { mutableStateOf<List<NivelRegra>>(emptyList()) }
+    var errosNiveisAtuais by remember { mutableStateOf<List<ErroNivel>>(emptyList()) }
+    var errosAdvAtuais by remember { mutableStateOf<List<ErroAbsorcaoNivelAdv>>(emptyList()) }
     val configuracao = LocalConfiguration.current
 
     LaunchedEffect(configuracao.orientation) {
@@ -133,12 +141,16 @@ fun camera(onVoltar: () -> Unit) {
                     val (resultado, analise) = withContext(Dispatchers.Default) {
                         val res = detector.detectarComBlocos(bmp)
                         val imgCaixas = desenharCaixas(bmp, res.deteccoes)
-                        val imgFinal = desenhoBlocos.desenhar(imgCaixas, res.blocos)
+                        val imgFinal = desenhoBlocos.desenhar(imgCaixas, res.blocos, res.blocosNiveis)
                         Pair(imgFinal, res)
                     }
                     deteccoesAtuais = analise.deteccoes
                     blocosAtuais = analise.blocos
                     errosAtuais = analise.errosBlocos
+                    blocosNiveisAtuais = analise.blocosNiveis
+                    niveisCriadosAtuais = analise.niveisCriados
+                    errosNiveisAtuais = analise.errosNiveis
+                    errosAdvAtuais = analise.errosAdvAbsorvidos
                     fotoMarcada = resultado
                 }
                 processando = false
@@ -166,12 +178,16 @@ fun camera(onVoltar: () -> Unit) {
                         val (resultado, analise) = withContext(Dispatchers.Default) {
                             val res = detector.detectarComBlocos(bitmapRotacionado)
                             val imgCaixas = desenharCaixas(bitmapRotacionado, res.deteccoes)
-                            val imgFinal = desenhoBlocos.desenhar(imgCaixas, res.blocos)
+                            val imgFinal = desenhoBlocos.desenhar(imgCaixas, res.blocos, res.blocosNiveis)
                             Pair(imgFinal, res)
                         }
                         deteccoesAtuais = analise.deteccoes
                         blocosAtuais = analise.blocos
                         errosAtuais = analise.errosBlocos
+                        blocosNiveisAtuais = analise.blocosNiveis
+                        niveisCriadosAtuais = analise.niveisCriados
+                        errosNiveisAtuais = analise.errosNiveis
+                        errosAdvAtuais = analise.errosAdvAbsorvidos
                         fotoMarcada = resultado
                         processando = false
                     }
@@ -239,7 +255,25 @@ fun camera(onVoltar: () -> Unit) {
                                         Text(text = "• ${qtd}x $produto", color = Color.Black)
                                     }
                                 }
-                                if (errosAtuais.isNotEmpty()) {
+
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = "Níveis criados:",
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.Black
+                                )
+                                if (niveisCriadosAtuais.isEmpty()) {
+                                    Text(text = "Nenhum nível formado.", color = Color.DarkGray)
+                                } else {
+                                    val listaNiveis = niveisCriadosAtuais.joinToString(", ") { it.descricao }
+                                    Text(text = "• $listaNiveis", color = Color.Black)
+                                }
+
+                                val existeProblema = errosAtuais.isNotEmpty() ||
+                                        errosNiveisAtuais.isNotEmpty() ||
+                                        errosAdvAtuais.isNotEmpty()
+
+                                if (existeProblema) {
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Text(
                                         text = "Problemas:",
@@ -249,6 +283,19 @@ fun camera(onVoltar: () -> Unit) {
                                     errosAtuais.forEach { erro ->
                                         Text(
                                             text = "• ${erro.tagEncontrada} (esperado: ${erro.tagEsperada})",
+                                            color = Color.Red
+                                        )
+                                    }
+                                    errosAdvAtuais.forEach { erroAdv ->
+                                        Text(
+                                            text = "• ${erroAdv.tagEncontrada} absorvido no ${erroAdv.nivelEsperado.descricao}",
+                                            color = Color.Red
+                                        )
+                                    }
+                                    errosNiveisAtuais.forEach { erroNivel ->
+                                        val permitidos = erroNivel.niveisPermitidosAcima.joinToString("/") { it.descricao }
+                                        Text(
+                                            text = "• ${erroNivel.blocoSuperior.nomeNivel} acima de ${erroNivel.blocoInferior.nomeNivel} (permitido: $permitidos)",
                                             color = Color.Red
                                         )
                                     }
@@ -340,6 +387,10 @@ fun camera(onVoltar: () -> Unit) {
                                     deteccoesAtuais = emptyList()
                                     blocosAtuais = emptyList()
                                     errosAtuais = emptyList()
+                                    blocosNiveisAtuais = emptyList()
+                                    niveisCriadosAtuais = emptyList()
+                                    errosNiveisAtuais = emptyList()
+                                    errosAdvAtuais = emptyList()
                                 },
                                 onVoltar = onVoltar
                             )
@@ -378,6 +429,10 @@ fun camera(onVoltar: () -> Unit) {
                                     deteccoesAtuais = emptyList()
                                     blocosAtuais = emptyList()
                                     errosAtuais = emptyList()
+                                    blocosNiveisAtuais = emptyList()
+                                    niveisCriadosAtuais = emptyList()
+                                    errosNiveisAtuais = emptyList()
+                                    errosAdvAtuais = emptyList()
                                 },
                                 onVoltar = onVoltar
                             )
@@ -495,7 +550,6 @@ private fun desenharCaixas(original: Bitmap, deteccoes: List<Deteccao>): Bitmap 
     val canvas = Canvas(copia)
     val margem = 8f
 
-
     val pincelTexto = Paint().apply {
         color = android.graphics.Color.WHITE
         textSize = (original.width * 0.025f).coerceAtLeast(28f)
@@ -526,8 +580,6 @@ private fun desenharCaixas(original: Bitmap, deteccoes: List<Deteccao>): Bitmap 
             top - margem,
             pincelTexto
         )
-
-
     }
 
     return copia
@@ -537,4 +589,3 @@ private fun corDaClasse(classe: String): Int {
     val hue = ((classe.hashCode() * 137) and 0x7FFFFFFF) % 360
     return android.graphics.Color.HSVToColor(floatArrayOf(hue.toFloat(), 0.9f, 0.95f))
 }
-

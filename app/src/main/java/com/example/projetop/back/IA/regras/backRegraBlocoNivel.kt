@@ -1,0 +1,299 @@
+package com.example.projetop.back.IA.regras
+
+internal data class ResultadoMontagemNiveis(
+    val blocosNiveis: List<BlocoNivel>,
+    val errosAdvAbsorvidos: List<ErroAbsorcaoNivelAdv>
+)
+
+private class UnidadeAdv(
+    val tag: String,
+    val caixas: List<CaixaDetectada>
+)
+
+private class ElementoHorizontalNivel(
+    val x1: Float,
+    val y1: Float,
+    val x2: Float,
+    val y2: Float,
+    val larguraCaixaRef: Float,
+    val blocoMineiro: BlocoProduto?,
+    val caixaMineiroIsolada: CaixaDetectada?,
+    val caixasAdv: List<CaixaDetectada>
+)
+
+internal class ServicoMontagemNiveis(
+    private val fatorTolerancia: Float = 0.35f
+) {
+    fun montarNiveis(
+        todasCaixas: List<CaixaDetectada>,
+        blocosProdutos: List<BlocoProduto>
+    ): ResultadoMontagemNiveis {
+        if (todasCaixas.isEmpty()) {
+            return ResultadoMontagemNiveis(emptyList(), emptyList())
+        }
+
+        val caixasEmBlocos = blocosProdutos.flatMap { it.caixas }.toSet()
+        val unidadesAdv = coletarUnidadesAdv(todasCaixas, blocosProdutos, caixasEmBlocos)
+        val unidadesConsumidas = mutableSetOf<UnidadeAdv>()
+        val blocosNiveis = mutableListOf<BlocoNivel>()
+        val errosAdvAbsorvidos = mutableListOf<ErroAbsorcaoNivelAdv>()
+
+        for (nivel in NivelRegra.entries) {
+            val blocosMineiroNivel = blocosProdutos.filter {
+                obterNivelTag(it.tag) == nivel && ehProdutoMineiro(it.tag)
+            }
+            val caixasMineiroIsoladasNivel = todasCaixas.filter {
+                it !in caixasEmBlocos && obterNivelTag(it.tag) == nivel && ehProdutoMineiro(it.tag)
+            }
+
+            if (blocosMineiroNivel.isEmpty() && caixasMineiroIsoladasNivel.isEmpty()) continue
+
+            val caixasMineiroNivel = blocosMineiroNivel.flatMap { it.caixas } + caixasMineiroIsoladasNivel
+
+            val advAbsorvidas = absorverAdvNoNivel(
+                nivel = nivel,
+                caixasMineiroNivel = caixasMineiroNivel,
+                unidadesAdv = unidadesAdv,
+                unidadesConsumidas = unidadesConsumidas,
+                errosAcumulados = errosAdvAbsorvidos
+            )
+
+            val elementos = criarElementosHorizontais(
+                blocosMineiro = blocosMineiroNivel,
+                caixasMineiroIsoladas = caixasMineiroIsoladasNivel,
+                advAbsorvidas = advAbsorvidas
+            )
+            blocosNiveis.addAll(agruparBlocosHorizontais(nivel, elementos))
+        }
+
+        return ResultadoMontagemNiveis(blocosNiveis, errosAdvAbsorvidos)
+    }
+
+    private fun coletarUnidadesAdv(
+        todasCaixas: List<CaixaDetectada>,
+        blocosProdutos: List<BlocoProduto>,
+        caixasEmBlocos: Set<CaixaDetectada>
+    ): List<UnidadeAdv> {
+        val unidades = mutableListOf<UnidadeAdv>()
+
+        for (bloco in blocosProdutos) {
+            if (ehProdutoAdv(bloco.tag)) {
+                unidades.add(UnidadeAdv(bloco.tag, bloco.caixas))
+            }
+        }
+        for (caixa in todasCaixas) {
+            if (caixa !in caixasEmBlocos && ehProdutoAdv(caixa.tag)) {
+                unidades.add(UnidadeAdv(caixa.tag, listOf(caixa)))
+            }
+        }
+        return unidades
+    }
+
+    private fun absorverAdvNoNivel(
+        nivel: NivelRegra,
+        caixasMineiroNivel: List<CaixaDetectada>,
+        unidadesAdv: List<UnidadeAdv>,
+        unidadesConsumidas: MutableSet<UnidadeAdv>,
+        errosAcumulados: MutableList<ErroAbsorcaoNivelAdv>
+    ): List<UnidadeAdv> {
+        val absorvidas = mutableListOf<UnidadeAdv>()
+
+        for (unidadeAdv in unidadesAdv) {
+            if (unidadeAdv in unidadesConsumidas) continue
+
+            val direcoesPorVizinho = mutableMapOf<CaixaDetectada, DirecaoVizinho>()
+
+            for (caixaMineiro in caixasMineiroNivel) {
+                val caixasTocando = unidadeAdv.caixas.filter { caixaAdv ->
+                    saoVizinhosDiretos(caixaAdv, caixaMineiro, fatorTolerancia)
+                }
+                if (caixasTocando.isNotEmpty()) {
+                    val maisProxima = caixasTocando.minBy { caixaAdv ->
+                        distanciaCentros(caixaAdv, caixaMineiro)
+                    }
+                    direcoesPorVizinho[caixaMineiro] = obterDirecaoRelativa(maisProxima, caixaMineiro)
+                }
+            }
+
+            if (direcoesPorVizinho.isEmpty()) continue
+
+            val direcoes = direcoesPorVizinho.values.toSet()
+            val cercadoPorMineiro = direcoesPorVizinho.size >= 2 &&
+                    (direcoes.size >= 3 || direcoes in combinacoesCercamentoPermitidas)
+
+            if (cercadoPorMineiro) {
+                absorvidas.add(unidadeAdv)
+                unidadesConsumidas.add(unidadeAdv)
+                for (caixaAdv in unidadeAdv.caixas) {
+                    errosAcumulados.add(
+                        ErroAbsorcaoNivelAdv(
+                            caixaIntrusa = caixaAdv,
+                            nivelEsperado = nivel,
+                            tagEncontrada = unidadeAdv.tag
+                        )
+                    )
+                }
+            }
+        }
+
+        return absorvidas
+    }
+
+    private fun criarElementosHorizontais(
+        blocosMineiro: List<BlocoProduto>,
+        caixasMineiroIsoladas: List<CaixaDetectada>,
+        advAbsorvidas: List<UnidadeAdv>
+    ): List<ElementoHorizontalNivel> {
+        val elementos = mutableListOf<ElementoHorizontalNivel>()
+
+        for (bloco in blocosMineiro) {
+            val larguraMedia = if (bloco.caixas.isNotEmpty()) {
+                bloco.caixas.map { it.x2 - it.x1 }.average().toFloat()
+            } else {
+                bloco.largura
+            }
+            elementos.add(
+                ElementoHorizontalNivel(
+                    x1 = bloco.x1,
+                    y1 = bloco.y1,
+                    x2 = bloco.x2,
+                    y2 = bloco.y2,
+                    larguraCaixaRef = larguraMedia,
+                    blocoMineiro = bloco,
+                    caixaMineiroIsolada = null,
+                    caixasAdv = emptyList()
+                )
+            )
+        }
+
+        for (caixa in caixasMineiroIsoladas) {
+            elementos.add(
+                ElementoHorizontalNivel(
+                    x1 = caixa.x1,
+                    y1 = caixa.y1,
+                    x2 = caixa.x2,
+                    y2 = caixa.y2,
+                    larguraCaixaRef = caixa.x2 - caixa.x1,
+                    blocoMineiro = null,
+                    caixaMineiroIsolada = caixa,
+                    caixasAdv = emptyList()
+                )
+            )
+        }
+
+        for (unidadeAdv in advAbsorvidas) {
+            val larguraMedia = unidadeAdv.caixas.map { it.x2 - it.x1 }.average().toFloat()
+            elementos.add(
+                ElementoHorizontalNivel(
+                    x1 = unidadeAdv.caixas.minOf { it.x1 },
+                    y1 = unidadeAdv.caixas.minOf { it.y1 },
+                    x2 = unidadeAdv.caixas.maxOf { it.x2 },
+                    y2 = unidadeAdv.caixas.maxOf { it.y2 },
+                    larguraCaixaRef = larguraMedia,
+                    blocoMineiro = null,
+                    caixaMineiroIsolada = null,
+                    caixasAdv = unidadeAdv.caixas
+                )
+            )
+        }
+
+        return elementos
+    }
+
+    private fun agruparBlocosHorizontais(
+        nivel: NivelRegra,
+        elementos: List<ElementoHorizontalNivel>
+    ): List<BlocoNivel> {
+        val visitados = BooleanArray(elementos.size)
+        val resultado = mutableListOf<BlocoNivel>()
+
+        for (i in elementos.indices) {
+            if (visitados[i]) continue
+
+            val fila = ArrayDeque<Int>()
+            val grupo = mutableListOf<ElementoHorizontalNivel>()
+            fila.add(i)
+            visitados[i] = true
+
+            while (fila.isNotEmpty()) {
+                val atual = elementos[fila.removeFirst()]
+                grupo.add(atual)
+
+                for (vizIdx in elementos.indices) {
+                    if (visitados[vizIdx]) continue
+                    val vizinho = elementos[vizIdx]
+                    val saoVizinhos = saoRetangulosVizinhosLaterais(
+                        x1A = atual.x1,
+                        y1A = atual.y1,
+                        x2A = atual.x2,
+                        y2A = atual.y2,
+                        larguraRefA = atual.larguraCaixaRef,
+                        x1B = vizinho.x1,
+                        y1B = vizinho.y1,
+                        x2B = vizinho.x2,
+                        y2B = vizinho.y2,
+                        larguraRefB = vizinho.larguraCaixaRef,
+                        fatorTolerancia = fatorTolerancia,
+                        proporcaoSobreposicaoMin = 0.3f,
+                        proporcaoCentroMax = 0.6f
+                    )
+                    if (saoVizinhos) {
+                        visitados[vizIdx] = true
+                        fila.add(vizIdx)
+                    }
+                }
+            }
+
+            construirBlocoNivel(nivel, grupo)?.let { resultado.add(it) }
+        }
+
+        return resultado
+    }
+
+    private fun construirBlocoNivel(
+        nivel: NivelRegra,
+        grupo: List<ElementoHorizontalNivel>
+    ): BlocoNivel? {
+        val blocosMineiro = grupo.mapNotNull { it.blocoMineiro }
+        val caixasIsoladasMineiro = grupo.mapNotNull { it.caixaMineiroIsolada }
+        val caixasMineiro = (blocosMineiro.flatMap { it.caixas } + caixasIsoladasMineiro)
+            .filter { ehProdutoMineiro(it.tag) }
+
+        if (caixasMineiro.isEmpty()) return null
+
+        val limiteEsquerdo = caixasMineiro.minOf { it.x1 }
+        val limiteDireito = caixasMineiro.maxOf { it.x2 }
+
+        val caixasAdvEntreExtremos = grupo
+            .flatMap { it.caixasAdv }
+            .filter { caixa ->
+                val centroX = (caixa.x1 + caixa.x2) / 2f
+                centroX in limiteEsquerdo..limiteDireito
+            }
+
+        if (caixasMineiro.size + caixasAdvEntreExtremos.size < 2) return null
+
+        val minY = minOf(
+            caixasMineiro.minOf { it.y1 },
+            caixasAdvEntreExtremos.minOfOrNull { it.y1 } ?: Float.MAX_VALUE
+        )
+        val maxY = maxOf(
+            caixasMineiro.maxOf { it.y2 },
+            caixasAdvEntreExtremos.maxOfOrNull { it.y2 } ?: Float.MIN_VALUE
+        )
+
+        return BlocoNivel(
+            nivel = nivel,
+            nomeNivel = nivel.descricao,
+            x1 = limiteEsquerdo,
+            y1 = minY,
+            x2 = limiteDireito,
+            y2 = maxY,
+            largura = limiteDireito - limiteEsquerdo,
+            altura = maxY - minY,
+            blocosCompostos = blocosMineiro,
+            caixasMineiroIsoladas = caixasIsoladasMineiro,
+            caixasAbsorvidasAdv = caixasAdvEntreExtremos
+        )
+    }
+}

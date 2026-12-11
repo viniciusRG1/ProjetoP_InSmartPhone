@@ -5,10 +5,16 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import com.example.projetop.back.IA.regras.BlocoNivel
 import com.example.projetop.back.IA.regras.BlocoProduto
+import com.example.projetop.back.IA.regras.NivelRegra
 
 class DesenhoBlocos {
-    fun desenhar(imagemOriginal: Bitmap, blocos: List<BlocoProduto>): Bitmap {
+    fun desenhar(
+        imagemOriginal: Bitmap,
+        blocos: List<BlocoProduto>,
+        blocosNiveis: List<BlocoNivel> = emptyList()
+    ): Bitmap {
         val imagemSaida = imagemOriginal.copy(Bitmap.Config.ARGB_8888, true)
         val tela = Canvas(imagemSaida)
 
@@ -36,6 +42,51 @@ class DesenhoBlocos {
             tela.drawRect(retangulo, pincelBorda)
         }
 
+        val pincelNivel = Paint().apply {
+            style = Paint.Style.STROKE
+            strokeWidth = (imagemSaida.width * 0.009f).coerceAtLeast(9f)
+            isAntiAlias = true
+        }
+
+        val pincelFundoTexto = Paint().apply {
+            style = Paint.Style.FILL
+            isAntiAlias = true
+        }
+
+        val tamanhoTexto = (imagemSaida.width * 0.032f).coerceAtLeast(32f)
+        val pincelTexto = Paint().apply {
+            color = Color.WHITE
+            textSize = tamanhoTexto
+            isFakeBoldText = true
+            isAntiAlias = true
+        }
+
+        for (blocoNivel in blocosNiveis) {
+            val corNivel = obterCorNivel(blocoNivel.nivel)
+            val retangulo = RectF(blocoNivel.x1, blocoNivel.y1, blocoNivel.x2, blocoNivel.y2)
+
+            pincelNivel.color = corNivel
+            tela.drawRect(retangulo, pincelNivel)
+
+            val larguraTexto = pincelTexto.measureText(blocoNivel.nomeNivel)
+            val espaco = 12f
+            val fundoTexto = RectF(
+                retangulo.left,
+                retangulo.top,
+                retangulo.left + larguraTexto + espaco * 2,
+                retangulo.top + tamanhoTexto + espaco * 1.5f
+            )
+
+            pincelFundoTexto.color = corNivel
+            tela.drawRect(fundoTexto, pincelFundoTexto)
+            tela.drawText(
+                blocoNivel.nomeNivel,
+                retangulo.left + espaco,
+                retangulo.top + tamanhoTexto + espaco * 0.3f,
+                pincelTexto
+            )
+        }
+
         return imagemSaida
     }
 
@@ -44,4 +95,10 @@ class DesenhoBlocos {
         return Color.HSVToColor(floatArrayOf(matiz, 0.9f, 0.95f))
     }
 
+    private fun obterCorNivel(nivel: NivelRegra): Int = when (nivel) {
+        NivelRegra.N1 -> Color.rgb(0, 200, 255)
+        NivelRegra.N2 -> Color.rgb(255, 193, 7)
+        NivelRegra.N3 -> Color.rgb(156, 39, 176)
+        NivelRegra.N4 -> Color.rgb(255, 87, 34)
+    }
 }

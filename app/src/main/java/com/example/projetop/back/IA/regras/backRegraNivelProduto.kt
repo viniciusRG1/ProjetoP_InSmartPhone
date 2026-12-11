@@ -6,133 +6,77 @@ import com.example.projetop.back.IA.tags600ml
 import com.example.projetop.back.IA.tagsAgua500mlETonica
 import com.example.projetop.back.IA.tagsBaby
 import com.example.projetop.back.IA.tagsLata
-import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.min
 
-private val N1ConjuntoRegra = setOf(
+enum class NivelRegra(val ordem: Int, val descricao: String) {
+    N1(1, "N1"),
+    N2(2, "N2"),
+    N3(3, "N3"),
+    N4(4, "N4")
+}
+
+data class BlocoNivel(
+    val nivel: NivelRegra,
+    val nomeNivel: String,
+    val x1: Float,
+    val y1: Float,
+    val x2: Float,
+    val y2: Float,
+    val largura: Float,
+    val altura: Float,
+    val blocosCompostos: List<BlocoProduto>,
+    val caixasMineiroIsoladas: List<CaixaDetectada>,
+    val caixasAbsorvidasAdv: List<CaixaDetectada>
+)
+
+data class ErroNivel(
+    val blocoInferior: BlocoNivel,
+    val blocoSuperior: BlocoNivel,
+    val niveisPermitidosAcima: List<NivelRegra>
+)
+
+data class ErroAbsorcaoNivelAdv(
+    val caixaIntrusa: CaixaDetectada,
+    val nivelEsperado: NivelRegra,
+    val tagEncontrada: String
+)
+
+data class ResultadoNiveis(
+    val blocosNiveis: List<BlocoNivel>,
+    val niveisCriados: List<NivelRegra>,
+    val errosNiveis: List<ErroNivel>,
+    val errosAdvAbsorvidos: List<ErroAbsorcaoNivelAdv>
+)
+
+private val n1ConjuntoRegra = setOf(
     tagsAgua500mlETonica,
-    tagsLata,
+    tagsLata
 )
 
-private val N2ConjuntoRegra = setOf(
+private val n2ConjuntoRegra = setOf(
     tagsBaby,
-    tags600ml,
-    )
-
-private val N3ConjuntoRegra = setOf(
-    tags2L,
+    tags600ml
 )
 
-private val N4ConjuntoRegra = setOf(
-    tags1ponto5L,
-    )
+private val n3ConjuntoRegra = setOf(
+    tags2L
+)
 
-private enum class DirecaoNivel {
-    ACIMA,
-    ABAIXO
+private val n4ConjuntoRegra = setOf(
+    tags1ponto5L
+)
+
+internal fun obterNivelTag(tag: String): NivelRegra? = when {
+    n1ConjuntoRegra.any { tag in it } -> NivelRegra.N1
+    n2ConjuntoRegra.any { tag in it } -> NivelRegra.N2
+    n3ConjuntoRegra.any { tag in it } -> NivelRegra.N3
+    n4ConjuntoRegra.any { tag in it } -> NivelRegra.N4
+    else -> null
 }
 
-private val CaixaDetectada.alturaPx: Float get() = abs(y2 - y1)
-private val CaixaDetectada.xCentro: Float get() = (x1 + x2) / 2f
-private val CaixaDetectada.yCentro: Float get() = (y1 + y2) / 2f
-
-private fun obterDirecaoRelativa(
-    origem: CaixaDetectada,
-    vizinho: CaixaDetectada
-): DirecaoNivel {
-    val centroOrigemY = (origem.y1 + origem.y2) / 2f
-    val centroVizinhoY = (vizinho.y1 + vizinho.y2) / 2f
-
-    val alturaRef = max(1f, (origem.y2 - origem.y1 + vizinho.y2 - vizinho.y1) / 2f)
-
-    val deltaY = (centroVizinhoY - centroOrigemY) / alturaRef
-
-    return if (deltaY < 0f) DirecaoNivel.ACIMA else DirecaoNivel.ABAIXO
-
+internal fun ehProdutoAdv(tag: String): Boolean {
+    return tag.contains("Adv", ignoreCase = true)
 }
 
-internal fun saoVizinhosDeNivel(
-    caixaA: CaixaDetectada,
-    caixaB: CaixaDetectada,
-    fatorTolerancia: Float = 0.25f
-): Boolean {
-    val larguraA = caixaA.x2 - caixaA.x1
-    val alturaA = caixaA.y2 - caixaA.y1
-    val larguraB = caixaB.x2 - caixaB.x1
-    val alturaB = caixaB.y2 - caixaB.y1
-
-    val limiteX = ((larguraA + larguraB) / 2f) * fatorTolerancia
-    val distanciaX = max(0f, max(caixaA.x1, caixaB.x1) - min(caixaA.x2, caixaB.x2))
-
-    val centroYA = (caixaA.y1 + caixaA.y2) / 2f
-    val centroYB = (caixaB.y1 + caixaB.y2) / 2f
-    val diferencaCentroY = abs(centroYA - centroYB)
-    val alturaMedia = (alturaA + alturaB) / 2f
-
-    val sobreposicaoY = min(caixaA.y2, caixaB.y2) - max(caixaA.y1, caixaB.y1)
-    val alturaMenor = min(alturaA, alturaB)
-
-    val mesmoNivelVertical = sobreposicaoY >= alturaMenor * 0.4f && diferencaCentroY <= alturaMedia * 0.5f
-
-    return distanciaX <= limiteX && mesmoNivelVertical
+internal fun ehProdutoMineiro(tag: String): Boolean {
+    return !ehProdutoAdv(tag)
 }
-
-class ServicoMontagemDeNivel(
-    private val fatorTolerancia: Float = 0.25f
-) {
-    fun montarBlocos(caixasDetectadas: List<CaixaDetectada>): List<BlocoProduto> {
-        val usadas = BooleanArray(caixasDetectadas.size)
-        val blocos = mutableListOf<BlocoProduto>()
-
-        for (indiceInicial in caixasDetectadas.indices) {
-            if (usadas[indiceInicial]) continue
-
-            val fila = ArrayDeque<Int>()
-            val grupo = mutableListOf<CaixaDetectada>()
-            val tagAlvo = caixasDetectadas[indiceInicial].tag
-
-            fila.add(indiceInicial)
-            usadas[indiceInicial] = true
-
-            while (fila.isNotEmpty()) {
-                val indiceAtual = fila.removeFirst()
-                val caixaAtual = caixasDetectadas[indiceAtual]
-                grupo.add(caixaAtual)
-
-                for (indiceVizinho in caixasDetectadas.indices) {
-                    if (usadas[indiceVizinho]) continue
-                    val candidato = caixasDetectadas[indiceVizinho]
-
-                    if (candidato.tag == tagAlvo && saoVizinhosLaterais(caixaAtual, candidato, fatorTolerancia)) {
-                        usadas[indiceVizinho] = true
-                        fila.add(indiceVizinho)
-                    }
-                }
-            }
-
-            if (grupo.size >= 2) {
-                val minX = grupo.minOf { it.x1 }
-                val minY = grupo.minOf { it.y1 }
-                val maxX = grupo.maxOf { it.x2 }
-                val maxY = grupo.maxOf { it.y2 }
-
-                blocos.add(
-                    BlocoProduto(
-                        tag = tagAlvo,
-                        x1 = minX,
-                        y1 = minY,
-                        x2 = maxX,
-                        y2 = maxY,
-                        largura = maxX - minX,
-                        altura = maxY - minY,
-                        caixas = grupo
-                    )
-                )
-            }
-        }
-
-        return blocos
-    }
-}
-

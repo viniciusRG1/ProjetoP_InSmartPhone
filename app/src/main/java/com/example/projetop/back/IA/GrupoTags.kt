@@ -18,10 +18,10 @@ val tags2L = setOf(
 val tags1ponto5L = setOf(
     "ColaAdvGarrafa1.5L",
     "GuaranaMineiroGarrafa1.5L",
+    "GuaranaZeroMineiroGarrafa1.5L",
     "ColaZapGarrafa1.5L",
     "AguaMineiroGarrafa1.5L",
 )
-
 val tagsBaby = setOf(
     "GuaranaMineiroGarrafaBaby",
     "GuaranaZeroMineiroGarrafaBaby",

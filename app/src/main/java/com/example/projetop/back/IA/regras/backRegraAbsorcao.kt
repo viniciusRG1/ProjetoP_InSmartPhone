@@ -1,8 +1,5 @@
 package com.example.projetop.back.IA.regras
 
-import kotlin.math.abs
-import kotlin.math.max
-
 data class ErroBloco(
     val caixaIntrusa: CaixaDetectada,
     val tagEsperada: String,
@@ -13,13 +10,6 @@ data class ResultadoBlocos(
     val blocos: List<BlocoProduto>,
     val erros: List<ErroBloco>
 )
-
-private enum class DirecaoVizinho {
-    ACIMA,
-    ABAIXO,
-    ESQUERDA,
-    DIREITA
-}
 
 private class BlocoMutavel(
     val tag: String,
@@ -35,15 +25,6 @@ private class UnidadeCandidata(
 class ServicoAbsorcaoBlocos(
     private val fatorTolerancia: Float = 0.25f
 ) {
-    private val combinacoesPermitidas = setOf(
-        setOf(DirecaoVizinho.ACIMA, DirecaoVizinho.DIREITA),
-        setOf(DirecaoVizinho.ACIMA, DirecaoVizinho.ESQUERDA),
-        setOf(DirecaoVizinho.ABAIXO, DirecaoVizinho.DIREITA),
-        setOf(DirecaoVizinho.ABAIXO, DirecaoVizinho.ESQUERDA),
-        setOf(DirecaoVizinho.DIREITA, DirecaoVizinho.ESQUERDA),
-        setOf(DirecaoVizinho.ACIMA, DirecaoVizinho.ABAIXO)
-    )
-
     fun absorverIntrusos(
         todasCaixas: List<CaixaDetectada>,
         blocosIniciais: List<BlocoProduto>
@@ -128,9 +109,9 @@ class ServicoAbsorcaoBlocos(
 
                     val direcoes = direcoesPorVizinho.values.toSet()
                     val ponteEntreBlocos = blocosTocando.size >= 2 &&
-                            (direcoes.size >= 3 || direcoes in combinacoesPermitidas)
+                            (direcoes.size >= 3 || direcoes in combinacoesCercamentoPermitidas)
                     val cercadoPorBloco = direcoesPorVizinho.size >= 2 &&
-                            (direcoes.size >= 3 || direcoes in combinacoesPermitidas)
+                            (direcoes.size >= 3 || direcoes in combinacoesCercamentoPermitidas)
 
                     if (ponteEntreBlocos || cercadoPorBloco) {
                         val blocosLaterais = blocosTocando.filter { bloco ->
@@ -213,33 +194,5 @@ class ServicoAbsorcaoBlocos(
             blocos = blocosFinais,
             erros = erros
         )
-    }
-
-    private fun distanciaCentros(a: CaixaDetectada, b: CaixaDetectada): Float {
-        val dx = ((a.x1 + a.x2) - (b.x1 + b.x2)) / 2f
-        val dy = ((a.y1 + a.y2) - (b.y1 + b.y2)) / 2f
-        return dx * dx + dy * dy
-    }
-
-    private fun obterDirecaoRelativa(
-        origem: CaixaDetectada,
-        vizinho: CaixaDetectada
-    ): DirecaoVizinho {
-        val centroOrigemX = (origem.x1 + origem.x2) / 2f
-        val centroOrigemY = (origem.y1 + origem.y2) / 2f
-        val centroVizinhoX = (vizinho.x1 + vizinho.x2) / 2f
-        val centroVizinhoY = (vizinho.y1 + vizinho.y2) / 2f
-
-        val larguraRef = max(1f, (origem.x2 - origem.x1 + vizinho.x2 - vizinho.x1) / 2f)
-        val alturaRef = max(1f, (origem.y2 - origem.y1 + vizinho.y2 - vizinho.y1) / 2f)
-
-        val deltaX = (centroVizinhoX - centroOrigemX) / larguraRef
-        val deltaY = (centroVizinhoY - centroOrigemY) / alturaRef
-
-        return if (abs(deltaX) >= abs(deltaY)) {
-            if (deltaX >= 0f) DirecaoVizinho.DIREITA else DirecaoVizinho.ESQUERDA
-        } else {
-            if (deltaY < 0f) DirecaoVizinho.ACIMA else DirecaoVizinho.ABAIXO
-        }
     }
 }
