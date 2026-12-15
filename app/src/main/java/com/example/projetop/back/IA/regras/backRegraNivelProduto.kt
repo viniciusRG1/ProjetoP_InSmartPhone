@@ -47,21 +47,21 @@ data class ResultadoNiveis(
     val errosAdvAbsorvidos: List<ErroAbsorcaoNivelAdv>
 )
 
-private val n1ConjuntoRegra = setOf(
+val n1ConjuntoRegra = setOf(
     tagsAgua500mlETonica,
     tagsLata
 )
 
-private val n2ConjuntoRegra = setOf(
+val n2ConjuntoRegra = setOf(
     tagsBaby,
     tags600ml
 )
 
-private val n3ConjuntoRegra = setOf(
+val n3ConjuntoRegra = setOf(
     tags2L
 )
 
-private val n4ConjuntoRegra = setOf(
+val n4ConjuntoRegra = setOf(
     tags1ponto5L
 )
 

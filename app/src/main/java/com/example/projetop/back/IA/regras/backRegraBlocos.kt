@@ -39,7 +39,7 @@ internal val combinacoesCercamentoPermitidas = setOf(
     setOf(DirecaoVizinho.ACIMA, DirecaoVizinho.ABAIXO)
 )
 
-internal fun saoVizinhosDiretos(
+fun saoVizinhosDiretos(
     caixaA: CaixaDetectada,
     caixaB: CaixaDetectada,
     fatorTolerancia: Float = 0.25f
@@ -58,7 +58,7 @@ internal fun saoVizinhosDiretos(
     return distanciaX <= limiteX && distanciaY <= limiteY
 }
 
-internal fun saoVizinhosLaterais(
+fun saoVizinhosLaterais(
     caixaA: CaixaDetectada,
     caixaB: CaixaDetectada,
     fatorTolerancia: Float = 0.25f
