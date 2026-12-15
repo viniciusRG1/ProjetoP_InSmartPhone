@@ -14,11 +14,12 @@ import com.example.projetop.back.IA.regras.CaixaDetectada
 import com.example.projetop.back.IA.regras.ErroAbsorcaoNivelAdv
 import com.example.projetop.back.IA.regras.ErroBloco
 import com.example.projetop.back.IA.regras.ErroNivel
+import com.example.projetop.back.IA.regras.ErroOrganizacao
 import com.example.projetop.back.IA.regras.NivelRegra
 import com.example.projetop.back.IA.regras.ServicoAbsorcaoBlocos
 import com.example.projetop.back.IA.regras.ServicoMontagemBlocos
 import com.example.projetop.back.IA.regras.ServicoRegraNivel
-import com.example.projetop.back.IA.regras.corrigirTagsPosDeteccao
+import com.example.projetop.back.IA.regras.regraDeOrganizacaoNivel
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -35,6 +36,7 @@ data class ResultadoDeteccao(
     val blocosNiveis: List<BlocoNivel>,
     val niveisCriados: List<NivelRegra>,
     val errosNiveis: List<ErroNivel>,
+    val errosOrganizacaoNivel: MutableList<ErroOrganizacao>,
     val errosAdvAbsorvidos: List<ErroAbsorcaoNivelAdv>
 )
 
@@ -50,19 +52,25 @@ class motorDeDeteccao(
         .bufferedReader()
         .readLines()
         .filter { it.isNotBlank() }
+
     private val servicoBlocos = ServicoMontagemBlocos()
     private val servicoAbsorcao = ServicoAbsorcaoBlocos()
     private val servicoNiveis = ServicoRegraNivel()
 
+    private val servicoOrganizacao = regraDeOrganizacaoNivel()
+
+    private val area = 640 * 640
+    private val pixels = IntArray(area)
+    private val byteBuffer = ByteBuffer.allocateDirect(3 * area * 4).order(ByteOrder.nativeOrder())
+    private val floatBuffer = byteBuffer.asFloatBuffer()
+    private val paddedBitmap = Bitmap.createBitmap(640, 640, Bitmap.Config.ARGB_8888)
+    private val paddedCanvas = Canvas(paddedBitmap)
+
     fun detectar(bitmap: Bitmap): List<Deteccao> {
         val (padded, scale, padX, padY) = aplicarLetterbox(bitmap, 640)
-        val area = 640 * 640
-        val pixels = IntArray(area)
         padded.getPixels(pixels, 0, 640, 0, 0, 640, 640)
 
-        val byteBuffer = ByteBuffer.allocateDirect(3 * area * 4).order(ByteOrder.nativeOrder())
-        val floatBuffer = byteBuffer.asFloatBuffer()
-
+        floatBuffer.clear()
         for (i in 0 until area) {
             val px = pixels[i]
             floatBuffer.put(i, ((px shr 16) and 0xFF) / 255f)
@@ -74,56 +82,58 @@ class motorDeDeteccao(
         val tensor = OnnxTensor.createTensor(env, floatBuffer, longArrayOf(1, 3, 640, 640))
         val results = session.run(mapOf(inputName to tensor))
 
-        @Suppress("UNCHECKED_CAST")
-        val data = (results[0].value as Array<Array<FloatArray>>)[0]
-        val numClasses = data.size - 4
-        val numAnchors = data[0].size
+        try {
+            @Suppress("UNCHECKED_CAST")
+            val data = (results[0].value as Array<Array<FloatArray>>)[0]
+            val numClasses = data.size - 4
+            val numAnchors = data[0].size
 
-        val newW = bitmap.width * scale
-        val newH = bitmap.height * scale
+            val newW = bitmap.width * scale
+            val newH = bitmap.height * scale
+            var maiorNota = 0f
+            val candidatos = mutableListOf<Deteccao>()
 
-        var maiorNota = 0f
-        val candidatos = mutableListOf<Deteccao>()
+            for (i in 0 until numAnchors) {
+                var maxScore = 0f
+                var classId = -1
+                for (c in 0 until numClasses) {
+                    val score = data[4 + c][i]
+                    if (score > maxScore) {
+                        maxScore = score
+                        classId = c
+                    }
+                }
 
-        for (i in 0 until numAnchors) {
-            var maxScore = 0f
-            var classId = -1
-            for (c in 0 until numClasses) {
-                val score = data[4 + c][i]
-                if (score > maxScore) {
-                    maxScore = score
-                    classId = c
+                if (maxScore > maiorNota) maiorNota = maxScore
+
+                if (maxScore >= confThreshold && classId in classes.indices) {
+                    val cx = data[0][i]
+                    val cy = data[1][i]
+                    val w = data[2][i]
+                    val h = data[3][i]
+
+                    val left = ((cx - w / 2f - padX) / newW).coerceIn(0f, 1f)
+                    val top = ((cy - h / 2f - padY) / newH).coerceIn(0f, 1f)
+                    val right = ((cx + w / 2f - padX) / newW).coerceIn(0f, 1f)
+                    val bottom = ((cy + h / 2f - padY) / newH).coerceIn(0f, 1f)
+
+                    candidatos.add(
+                        Deteccao(
+                            label = classes[classId],
+                            conf = maxScore,
+                            box = RectF(left, top, right, bottom)
+                        )
+                    )
                 }
             }
 
-            if (maxScore > maiorNota) maiorNota = maxScore
+            Log.d("YOLO_TESTE", "Maior nota: $maiorNota | Encontrados: ${candidatos.size}")
 
-            if (maxScore >= confThreshold && classId in classes.indices) {
-                val cx = data[0][i]
-                val cy = data[1][i]
-                val w = data[2][i]
-                val h = data[3][i]
-
-                val left = ((cx - w / 2f - padX) / newW).coerceIn(0f, 1f)
-                val top = ((cy - h / 2f - padY) / newH).coerceIn(0f, 1f)
-                val right = ((cx + w / 2f - padX) / newW).coerceIn(0f, 1f)
-                val bottom = ((cy + h / 2f - padY) / newH).coerceIn(0f, 1f)
-
-                candidatos.add(
-                    Deteccao(
-                        label = classes[classId],
-                        conf = maxScore,
-                        box = RectF(left, top, right, bottom)
-                    )
-                )
-            }
+            return aplicarNMS(candidatos)
+        } finally {
+            results.close()
+            tensor.close()
         }
-
-        Log.d("YOLO_TESTE", "Maior nota: $maiorNota | Encontrados: ${candidatos.size}")
-
-        tensor.close()
-        results.close()
-        return aplicarNMS(candidatos)
     }
 
     fun detectarComBlocos(bitmap: Bitmap): ResultadoDeteccao {
@@ -137,20 +147,11 @@ class motorDeDeteccao(
                 y2 = it.box.bottom * bitmap.height
             )
         }
-        /*
-                val caixasCorrigidas = corrigirTagsPosDeteccao(
-                    deteccoes = caixas,
-                    larguraImagem = bitmap.width.toFloat(),
-                    alturaImagem = bitmap.height.toFloat()
-                )
 
-                val deteccoesCorrigidas = deteccoes.mapIndexed { index, deteccao ->
-                    deteccao.copy(label = caixasCorrigidas[index].tag)
-                }
-        */
         val blocosIniciais = servicoBlocos.montarBlocos(caixas)
         val resultadoFinal = servicoAbsorcao.absorverIntrusos(caixas, blocosIniciais)
         val resultadoNiveis = servicoNiveis.processarNiveis(caixas, resultadoFinal.blocos)
+        val resultadoOrganizacaoDoNivel = servicoOrganizacao.executar(resultadoNiveis.blocosNiveis)
 
         return ResultadoDeteccao(
             deteccoes = deteccoes,
@@ -159,6 +160,7 @@ class motorDeDeteccao(
             blocosNiveis = resultadoNiveis.blocosNiveis,
             niveisCriados = resultadoNiveis.niveisCriados,
             errosNiveis = resultadoNiveis.errosNiveis,
+            errosOrganizacaoNivel = resultadoOrganizacaoDoNivel,
             errosAdvAbsorvidos = resultadoNiveis.errosAdvAbsorvidos
         )
     }
@@ -170,23 +172,12 @@ class motorDeDeteccao(
         val padX = (target - newW) / 2f
         val padY = (target - newH) / 2f
 
-        var atual = src
-        while (atual.width / 2 >= newW && atual.height / 2 >= newH) {
-            val reduzido = Bitmap.createScaledBitmap(atual, atual.width / 2, atual.height / 2, true)
-            if (atual != src) atual.recycle()
-            atual = reduzido
-        }
+        val resized = Bitmap.createScaledBitmap(src, newW, newH, true)
+        paddedCanvas.drawColor(Color.rgb(114, 114, 114))
+        paddedCanvas.drawBitmap(resized, padX, padY, null)
+        if (resized != src) resized.recycle()
 
-        val resized = Bitmap.createScaledBitmap(atual, newW, newH, true)
-        if (atual != src) atual.recycle()
-
-        val output = Bitmap.createBitmap(target, target, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(output)
-        canvas.drawColor(Color.rgb(114, 114, 114))
-        canvas.drawBitmap(resized, padX, padY, null)
-        resized.recycle()
-
-        return LetterboxResult(output, scale, padX, padY)
+        return LetterboxResult(paddedBitmap, scale, padX, padY)
     }
 
     private data class LetterboxResult(
@@ -224,5 +215,8 @@ class motorDeDeteccao(
 
     fun fechar() {
         session.close()
+        if (!paddedBitmap.isRecycled) {
+            paddedBitmap.recycle()
+        }
     }
 }

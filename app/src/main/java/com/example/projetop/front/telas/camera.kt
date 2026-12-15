@@ -57,6 +57,7 @@ import com.example.projetop.back.IA.regras.BlocoProduto
 import com.example.projetop.back.IA.regras.ErroAbsorcaoNivelAdv
 import com.example.projetop.back.IA.regras.ErroBloco
 import com.example.projetop.back.IA.regras.ErroNivel
+import com.example.projetop.back.IA.regras.ErroOrganizacao
 import com.example.projetop.back.IA.regras.NivelRegra
 import com.example.projetop.front.telas.aplicacaoRegras.DesenhoBlocos
 import kotlinx.coroutines.Dispatchers
@@ -99,6 +100,7 @@ fun camera(onVoltar: () -> Unit) {
     var niveisCriadosAtuais by remember { mutableStateOf<List<NivelRegra>>(emptyList()) }
     var errosNiveisAtuais by remember { mutableStateOf<List<ErroNivel>>(emptyList()) }
     var errosAdvAtuais by remember { mutableStateOf<List<ErroAbsorcaoNivelAdv>>(emptyList()) }
+    var errosOrganizacaoDeNivel by remember { mutableStateOf<List<ErroOrganizacao>>(emptyList()) }
     val configuracao = LocalConfiguration.current
 
     LaunchedEffect(configuracao.orientation) {
@@ -151,6 +153,7 @@ fun camera(onVoltar: () -> Unit) {
                     niveisCriadosAtuais = analise.niveisCriados
                     errosNiveisAtuais = analise.errosNiveis
                     errosAdvAtuais = analise.errosAdvAbsorvidos
+                    errosOrganizacaoDeNivel = analise.errosOrganizacaoNivel
                     fotoMarcada = resultado
                 }
                 processando = false
@@ -187,6 +190,7 @@ fun camera(onVoltar: () -> Unit) {
                         blocosNiveisAtuais = analise.blocosNiveis
                         niveisCriadosAtuais = analise.niveisCriados
                         errosNiveisAtuais = analise.errosNiveis
+                        errosOrganizacaoDeNivel = analise.errosOrganizacaoNivel
                         errosAdvAtuais = analise.errosAdvAbsorvidos
                         fotoMarcada = resultado
                         processando = false
@@ -271,7 +275,9 @@ fun camera(onVoltar: () -> Unit) {
 
                                 val existeProblema = errosAtuais.isNotEmpty() ||
                                         errosNiveisAtuais.isNotEmpty() ||
-                                        errosAdvAtuais.isNotEmpty()
+                                        errosAdvAtuais.isNotEmpty() ||
+                                        errosOrganizacaoDeNivel.isNotEmpty()
+
 
                                 if (existeProblema) {
                                     Spacer(modifier = Modifier.height(8.dp))
@@ -283,6 +289,12 @@ fun camera(onVoltar: () -> Unit) {
                                     errosAtuais.forEach { erro ->
                                         Text(
                                             text = "• ${erro.tagEncontrada} (esperado: ${erro.tagEsperada})",
+                                            color = Color.Red
+                                        )
+                                    }
+                                    errosOrganizacaoDeNivel.forEach { erro ->
+                                        Text(
+                                            text = "• ${erro.tagEncontrarda} (esse produto está fora de ordem ou não pertence a esse nível ${erro.nivel})",
                                             color = Color.Red
                                         )
                                     }
@@ -390,6 +402,7 @@ fun camera(onVoltar: () -> Unit) {
                                     blocosNiveisAtuais = emptyList()
                                     niveisCriadosAtuais = emptyList()
                                     errosNiveisAtuais = emptyList()
+                                    errosOrganizacaoDeNivel = emptyList()
                                     errosAdvAtuais = emptyList()
                                 },
                                 onVoltar = onVoltar
@@ -432,6 +445,7 @@ fun camera(onVoltar: () -> Unit) {
                                     blocosNiveisAtuais = emptyList()
                                     niveisCriadosAtuais = emptyList()
                                     errosNiveisAtuais = emptyList()
+                                    errosOrganizacaoDeNivel = emptyList()
                                     errosAdvAtuais = emptyList()
                                 },
                                 onVoltar = onVoltar

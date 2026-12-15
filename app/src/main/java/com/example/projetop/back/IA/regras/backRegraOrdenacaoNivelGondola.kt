@@ -1,34 +1,54 @@
 package com.example.projetop.back.IA.regras
-
-import com.example.projetop.back.IA.regras.BlocoNivel
+import android.util.Log
 
 
 data class ErroOrganizacao(
     val nivel: NivelRegra,
-    val itemForaDeOrdem: Any,
     val tagEncontrarda: String
 )
 
-internal fun obterConjuntoDoNivel(nivel: NivelRegra): List<Collection<String>> = when(nivel){
+private fun obterConjuntoDoNivel(nivel: NivelRegra): List<Collection<String>> = when(nivel){
     NivelRegra.N1 -> n1ConjuntoRegra.toList()
     NivelRegra.N2 -> n2ConjuntoRegra.toList()
     NivelRegra.N3 -> n3ConjuntoRegra.toList()
     NivelRegra.N4 -> n4ConjuntoRegra.toList()
 }
 
-class regraDeOrganizacao {
-    fun executar(blocoNiveis: List<BlocoNivel>){
+class regraDeOrganizacaoNivel {
+    fun executar(blocoNiveis: List<BlocoNivel>): MutableList<ErroOrganizacao> {
+        val erros = mutableListOf<ErroOrganizacao>()
         for(blocoNivel in blocoNiveis){
+
             val ordemEsquerdaParaDireita = ordenarEsquerdaParaDireita(blocoNivel)
             val conjuntoDoNivel = obterConjuntoDoNivel(blocoNivel.nivel)
-            val aux = null
-                ordemEsquerdaParaDireita.zipWithNext{
-                        atual, prox ->
 
+            var idAtual = 0
+            var itemEsperado = 0
 
+            while(idAtual < ordemEsquerdaParaDireita.size && itemEsperado < conjuntoDoNivel.size){
+                Log.d("ERROS: $erros", "passou")
+                val tagAtual = ordemEsquerdaParaDireita[idAtual]
+                val tagEsperada = conjuntoDoNivel[itemEsperado]
+                if(tagAtual == tagEsperada){
+                    Log.d("ERROS: $erros", "passou acertou a tag")
+                    idAtual++
+                }else if(tagAtual == conjuntoDoNivel[itemEsperado+1]){
+                   Log.d("ERROS: $erros", "passou tag de sequiencia")
+                    idAtual++
+                    itemEsperado++
+                }else{
+                    Log.d("ERROS: $erros", "passou tag errada $erros")
+                    itemEsperado++
+                }
+            }
 
+            while(idAtual < ordemEsquerdaParaDireita.size) {
+                val item = ordemEsquerdaParaDireita[idAtual]
+                erros.add(ErroOrganizacao(blocoNivel.nivel, item.tag))
+                idAtual++
+            }
         }
-    }
+        return erros
 }
 
 private fun ordenarEsquerdaParaDireita(blocoNivel: BlocoNivel):List<CaixaDetectada>{
