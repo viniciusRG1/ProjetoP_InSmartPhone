@@ -7,6 +7,10 @@ private val CaixaDetectada.alturaPx: Float get() = abs(y2 - y1)
 private val CaixaDetectada.xCentro: Float get() = (x1 + x2) / 2f
 private val CaixaDetectada.yCentro: Float get() = (y1 + y2) / 2f
 
+/*
+* listamos 2 grupo com os produtos que os compõe, isso é feito pois são os produtos de confiança com baixa chance de falso positivo
+* */
+
 private val tagsLata = setOf(
     "TonicaAdvLataPadrao",
     "TonicaMineiroLataPadrao",
@@ -28,15 +32,27 @@ private val tags2L = setOf(
     "FrutaMineiroGarrafa2L",
 )
 
+/*
+* a obtenção do grupo tag, caso se encaixe em algum desses grupos
+* */
+
 private fun obterGrupo(tag: String): String = when {
     tag in tagsLata -> "Lata"
     tag in tags2L -> "2L"
     else -> "Outro"
 }
 
+/*
+* faz o calculo de aproximação entre as alturas dos produtos para entender se está dentro da margem ou não dada
+* */
+
 private fun aproximadamente(valor: Float, alvo: Float, margem: Float): Boolean {
     return abs(valor - alvo) <= margem
 }
+
+/*
+* aqui faz a conversão de tags caso seja confirmado a tradução para 1.5L
+* */
 
 private fun converterPara15L(tag: String): String = when (tag) {
     "ColaZapGarrafa2L" -> "ColaZapGarrafa1.5L"
@@ -44,6 +60,12 @@ private fun converterPara15L(tag: String): String = when (tag) {
     else -> "GuaranaMineiroGarrafa1.5L"
 }
 
+
+/*
+* aqui faz o calcuo da distancia com distorção pois como a foto é em 2D e quando os produtos estão mais paras as pontas ela tem uma tendência de ter ditorção é feito esse calculo
+* para ter a proporção real do produto em relação aos demais
+* recebe o produto, a referencia e o peso vertical e retorna a distancia x e y
+* */
 private fun distanciaComDistorcao(
     produto: CaixaDetectada,
     referencia: CaixaDetectada,
@@ -53,6 +75,11 @@ private fun distanciaComDistorcao(
     val dy = (produto.yCentro - referencia.yCentro) * pesoVertical
     return hypot(dx, dy)
 }
+
+/*
+* faz o calculo da altura com base na perspectiva da foto recebe o produto, a referencia, a altura da imagem e o fator de perspectiva
+* faz o calculo da diferença entre a altura do produto e a altura da referencia e divide pela altura da imagem, por fim retornamos a altura do produto com base na altura da imagem
+* */
 
 private fun alturaCompensadaPerspectiva(
     produto: CaixaDetectada,
@@ -64,6 +91,12 @@ private fun alturaCompensadaPerspectiva(
     val deslocamentoVertical = (produto.yCentro - referencia.yCentro) / alturaImagem
     return produto.alturaPx * (1f + deslocamentoVertical * fatorPerspectiva)
 }
+
+/*
+* recebe o produto e a referencia e a altura da imagem
+* faz o calucolo de fato da proporção entre o produto alvo e o produto referência, utiliza das funções de distorção e perspectiva para fazer o calculo
+* tira a razão e tnta encaixar em um dos grupos com base no produto referência
+* */
 
 fun proporcao(
     produto: CaixaDetectada,
@@ -90,6 +123,14 @@ fun proporcao(
         else -> produto.tag
     }
 }
+
+/*
+* essa função (não implementada por motivos de falta de refinamento de proporção), recebe de a listade detecções, a altura e largura da imagem
+* procura lata e garrafas 2L
+* calcula a distância máxima para analise para q a distorção e perspectiva não atrapalhem na analise
+* após isso faz uma faz a analise inicial sobre a lata pois ela é a mais confiavel, caso não tenha uma lata na imagem ou essa lata está em uma distância muito grande então vamos para a tag de 2l
+* na tag de 2L e feito uma dupla conferência pois ela tem possibilidade maior de falso positivo, então fazemos uma conferência para a esquerda e para a direita de produtos 2L para tentar identificar se de fato é 2L ou 1,5L
+* */
 
 fun corrigirTagsPosDeteccao(
     deteccoes: List<CaixaDetectada>,

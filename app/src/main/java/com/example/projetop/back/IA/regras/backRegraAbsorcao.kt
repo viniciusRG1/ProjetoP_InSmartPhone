@@ -22,6 +22,10 @@ private class UnidadeCandidata(
     val blocoOrigem: BlocoMutavel?
 )
 
+
+/*
+* essa função tem como entrada todas as caixas encontradas e os blocos construidos e tem como ação verificar se a caixa analisada atende os requisitos para ser absolvido pelas caixas que esta em volta, caso atenda os requisitos ela será absolvido pela caixa e apontada como erro
+* */
 class ServicoAbsorcaoBlocos(
     private val fatorTolerancia: Float = 0.25f
 ) {

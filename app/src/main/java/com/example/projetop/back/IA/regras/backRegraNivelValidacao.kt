@@ -4,6 +4,13 @@ import kotlin.math.max
 import kotlin.math.min
 
 internal class ServicoValidacaoNivel {
+
+    /*
+    * é uma função que uma lista de blocos de nível, cada bloco olhará para cima e verá quais bloco estão acima dele, então selecionará o mais próximo
+    * após isso será tirado a altura média dos blocos candidatos para verificar se de fato está acima dele e será tirado também a largura para verificar a sobreposição dos blocos, ou seja, se de fato um esta acima do outro
+    * após essas verificações verá qual é mais próximo do bloco atual tal que y dele seja o mais próximo possivel e ao mesmo tempo maior que o y atual
+    * é consierado erro quando o nível acima ter um nível maior do que o nível do bloco atual, caso isso ocorra então temos que adicionar na lista de erros que será retornada no final
+    * */
     fun validarHierarquiaVertical(blocosNiveis: List<BlocoNivel>): List<ErroNivel> {
         val erros = mutableListOf<ErroNivel>()
 
@@ -50,6 +57,11 @@ internal class ServicoValidacaoNivel {
     }
 }
 
+/*
+* aqui iremos chamar a criação de nível, validar a criação dos níveis e indicar os erros feiros, para ser considerado do mesmo nível a sobreposição de altura deve ser menor que 0.35 (fator de tolerância)
+* para a montagem de nível temos que enviar as caixas detectadas e os blocos detectados para a criação dos níveis, para analise do nível criado a gente o envia para validação
+* o retorno é os blocos de nívies criados, a listagem do níveis, os erros que foram encontrados com base nos nívies ou se foi por basorvição
+* */
 class ServicoRegraNivel(
     fatorTolerancia: Float = 0.35f
 ) {

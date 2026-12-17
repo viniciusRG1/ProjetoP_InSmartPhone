@@ -56,4 +56,8 @@ val tagsAgua500mlETonica = setOf(
     "TonicaMineiroLataPadrao",
 )
 
+val tagsTiposDeRegra = setOf(
+    "Conjunto Gôndola",
+    "Conjunto Geladeira"
+)
 

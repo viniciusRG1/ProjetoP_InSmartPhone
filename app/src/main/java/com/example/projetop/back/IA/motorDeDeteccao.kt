@@ -63,12 +63,17 @@ class motorDeDeteccao(
     private val pixels = IntArray(area)
     private val byteBuffer = ByteBuffer.allocateDirect(3 * area * 4).order(ByteOrder.nativeOrder())
     private val floatBuffer = byteBuffer.asFloatBuffer()
-    private val paddedBitmap = Bitmap.createBitmap(640, 640, Bitmap.Config.ARGB_8888)
+    private val paddedBitmap = Bitmap.createBitmap(640, 480, Bitmap.Config.ARGB_8888)
     private val paddedCanvas = Canvas(paddedBitmap)
+
+    /*
+    * ela carrega a foto em 640x640, carrega os tensores e varre a foto para encontrar as deteccoes, quebrando em quadrados menores procurando os padrões encontrados dentro no treino nessas novas fotos
+    * cada detecção recebe uma tag, é pego suas coordenadas e por fim dado uma nota na confiança do modelo na tag selecionada
+    * */
 
     fun detectar(bitmap: Bitmap): List<Deteccao> {
         val (padded, scale, padX, padY) = aplicarLetterbox(bitmap, 640)
-        padded.getPixels(pixels, 0, 640, 0, 0, 640, 640)
+        padded.getPixels(pixels, 0, 640, 0, 0, 640, 480)
 
         floatBuffer.clear()
         for (i in 0 until area) {
@@ -135,8 +140,10 @@ class motorDeDeteccao(
             tensor.close()
         }
     }
-
-    fun detectarComBlocos(bitmap: Bitmap): ResultadoDeteccao {
+    /*
+    * aplica as regras de blocos desenvolvidos, as regras que estão aplicadas são as de bloco, absorvição, nivel e organização
+    * */
+    fun detectarComBlocos(bitmap: Bitmap, opcaoEscolhida: String): ResultadoDeteccao {
         val deteccoes = detectar(bitmap)
         val caixas = deteccoes.map {
             CaixaDetectada(
@@ -151,7 +158,7 @@ class motorDeDeteccao(
         val blocosIniciais = servicoBlocos.montarBlocos(caixas)
         val resultadoFinal = servicoAbsorcao.absorverIntrusos(caixas, blocosIniciais)
         val resultadoNiveis = servicoNiveis.processarNiveis(caixas, resultadoFinal.blocos)
-        val resultadoOrganizacaoDoNivel = servicoOrganizacao.executar(resultadoNiveis.blocosNiveis)
+        val resultadoOrganizacaoDoNivel = servicoOrganizacao.executar(resultadoNiveis.blocosNiveis, opcaoEscolhida)
 
         return ResultadoDeteccao(
             deteccoes = deteccoes,
@@ -164,6 +171,10 @@ class motorDeDeteccao(
             errosAdvAbsorvidos = resultadoNiveis.errosAdvAbsorvidos
         )
     }
+
+    /*
+    * aplicar as caixas encontradas no bitmap
+    * */
 
     private fun aplicarLetterbox(src: Bitmap, target: Int): LetterboxResult {
         val scale = minOf(target.toFloat() / src.width, target.toFloat() / src.height)

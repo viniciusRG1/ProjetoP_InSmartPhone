@@ -1,9 +1,17 @@
 package com.example.projetop.back.IA.regras
 
+/*
+* classe que guarda as informações dos blocos de um nível e os erros
+* */
+
 internal data class ResultadoMontagemNiveis(
     val blocosNiveis: List<BlocoNivel>,
     val errosAdvAbsorvidos: List<ErroAbsorcaoNivelAdv>
 )
+
+/*
+* classe que carrega a tag e lista de caixas que carregam ela
+* */
 
 private class UnidadeAdv(
     val tag: String,
@@ -20,7 +28,11 @@ private class ElementoHorizontalNivel(
     val caixaMineiroIsolada: CaixaDetectada?,
     val caixasAdv: List<CaixaDetectada>
 )
-
+/*
+* monta os bloco de nívlel tem como entrada, as caixas encontradas e os blocos construidos, verifica cada caixa inclusive aquelas q estão dentro de blocos para saber se a tag delas estão de acordo com qual nível
+* caso estejam na listagem de produto daquele nível e por consequencia garantido que é um produto mineiro, quando é criado um bloco de nível ele é adicionado na lista de nivel guardado suas informação e sua tag
+* retornando a lista de blocos de nível e os erros encontrados
+* */
 internal class ServicoMontagemNiveis(
     private val fatorTolerancia: Float = 0.25f
 ) {
@@ -68,6 +80,11 @@ internal class ServicoMontagemNiveis(
 
         return ResultadoMontagemNiveis(blocosNiveis, errosAdvAbsorvidos)
     }
+
+    /*
+    * função que tem como entrada todas as caixas, blocos de produto e as caixas avulsas
+    * é adicionado na lista de adv todos aqueles que tem como true a função de ehProdutoAdv
+    * */
     private fun coletarUnidadesAdv(
         todasCaixas: List<CaixaDetectada>,
         blocosProdutos: List<BlocoProduto>,
@@ -87,7 +104,10 @@ internal class ServicoMontagemNiveis(
         }
         return unidades
     }
-
+/*
+* função que recebe o nivel de regra, as caixas de mineiro, as unidades adv, as unidades consumidas e a lista de erros
+* a função verifica se o produto adv é cercado 3 produto mineiro ou se são 2 produtos porém com lados participantes das duplas de direções permitidas
+* */
     private fun absorverAdvNoNivel(
         nivel: NivelRegra,
         caixasMineiroNivel: List<CaixaDetectada>,
@@ -137,6 +157,11 @@ internal class ServicoMontagemNiveis(
 
         return absorvidas
     }
+
+    /*
+    * a função recebe uma lista de blocos de mineiros, as caixas isoladas, e as unidades adv absorvidas
+    * adicione todos os elementos horizontais na lista de elementos em uma lista
+    * */
 
     private fun criarElementosHorizontais(
         blocosMineiro: List<BlocoProduto>,
@@ -199,6 +224,11 @@ internal class ServicoMontagemNiveis(
         return elementos
     }
 
+    /*
+    * recebe o nivel e a lista dos elementos agrupados são adicionados por nível se baseando em ser vizinho ou não
+    * faz a chamada da criação do bloco e por fim retorna o resultado da criação do bloco
+    * */
+
     private fun agruparBlocosHorizontais(
         nivel: NivelRegra,
         elementos: List<ElementoHorizontalNivel>
@@ -249,6 +279,10 @@ internal class ServicoMontagemNiveis(
         return resultado
     }
 
+    /*
+    * recebe o nivel e a lista dos elementos faz a separação dos blocosMineiro e os isolados
+    * o retorno é o bloco com o nível do bloco, as coordenadas, largura e altura e as caixas que fazem parte
+    * */
     private fun construirBlocoNivel(
         nivel: NivelRegra,
         grupo: List<ElementoHorizontalNivel>

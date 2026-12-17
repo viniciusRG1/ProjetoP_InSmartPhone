@@ -59,6 +59,7 @@ import com.example.projetop.back.IA.regras.ErroBloco
 import com.example.projetop.back.IA.regras.ErroNivel
 import com.example.projetop.back.IA.regras.ErroOrganizacao
 import com.example.projetop.back.IA.regras.NivelRegra
+import com.example.projetop.back.IA.tagsTiposDeRegra
 import com.example.projetop.front.telas.aplicacaoRegras.DesenhoBlocos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -78,7 +79,7 @@ fun camera(onVoltar: () -> Unit) {
             .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
             .setResolutionStrategy(
                 ResolutionStrategy(
-                    Size(1280, 960),
+                    Size(640, 480),
                     ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER
                 )
             )
@@ -102,6 +103,8 @@ fun camera(onVoltar: () -> Unit) {
     var errosAdvAtuais by remember { mutableStateOf<List<ErroAbsorcaoNivelAdv>>(emptyList()) }
     var errosOrganizacaoDeNivel by remember { mutableStateOf<List<ErroOrganizacao>>(emptyList()) }
     val configuracao = LocalConfiguration.current
+    val opcaoEscolhida by remember {mutableStateOf(tagsTiposDeRegra.first())}
+
 
     LaunchedEffect(configuracao.orientation) {
         val rotacaoTela = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -141,7 +144,7 @@ fun camera(onVoltar: () -> Unit) {
                 if (bmp != null) {
                     fotoMarcada = bmp
                     val (resultado, analise) = withContext(Dispatchers.Default) {
-                        val res = detector.detectarComBlocos(bmp)
+                        val res = detector.detectarComBlocos(bmp, opcaoEscolhida)
                         val imgCaixas = desenharCaixas(bmp, res.deteccoes)
                         val imgFinal = desenhoBlocos.desenhar(imgCaixas, res.blocos, res.blocosNiveis)
                         Pair(imgFinal, res)
@@ -179,7 +182,7 @@ fun camera(onVoltar: () -> Unit) {
 
                     scope.launch {
                         val (resultado, analise) = withContext(Dispatchers.Default) {
-                            val res = detector.detectarComBlocos(bitmapRotacionado)
+                            val res = detector.detectarComBlocos(bitmapRotacionado, opcaoEscolhida)
                             val imgCaixas = desenharCaixas(bitmapRotacionado, res.deteccoes)
                             val imgFinal = desenhoBlocos.desenhar(imgCaixas, res.blocos, res.blocosNiveis)
                             Pair(imgFinal, res)
@@ -475,6 +478,12 @@ private fun botoesControle(
                 contentDescription = "Galeria",
                 tint = Color.Black
             )
+            Text(
+                text = "Selecione a Foto",
+                color = Color.Black,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
 
         IconButton(
@@ -485,7 +494,13 @@ private fun botoesControle(
                 painter = painterResource(id = R.drawable.camera_icon),
                 contentDescription = "Tirar foto",
                 tint = Color.Black,
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier.size(36.dp),
+            )
+            Text(
+                text = "Tirar Foto",
+                color = Color.Black,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold
             )
         }
 
@@ -494,6 +509,12 @@ private fun botoesControle(
                 painter = painterResource(id = R.drawable.back_icon),
                 contentDescription = "Voltar",
                 tint = Color.Black
+            )
+            Text(
+                text = "Tela inicial",
+                color = Color.Black,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold
             )
         }
     } else {
@@ -562,14 +583,6 @@ private fun ImageProxy.toBitmapRotacionado(): Bitmap {
 private fun desenharCaixas(original: Bitmap, deteccoes: List<Deteccao>): Bitmap {
     val copia = original.copy(Bitmap.Config.ARGB_8888, true)
     val canvas = Canvas(copia)
-    val margem = 8f
-
-    val pincelTexto = Paint().apply {
-        color = android.graphics.Color.WHITE
-        textSize = (original.width * 0.025f).coerceAtLeast(28f)
-        isFakeBoldText = true
-        isAntiAlias = true
-    }
 
     val paintCaixa = Paint().apply {
         style = Paint.Style.STROKE

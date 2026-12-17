@@ -3,7 +3,9 @@ package com.example.projetop.back.IA.regras
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
-
+/*
+* classe que guarda as informações das caixas detectadas, guardando os vértices e a tag
+* */
 data class CaixaDetectada(
     val tag: String,
     val x1: Float,
@@ -11,6 +13,10 @@ data class CaixaDetectada(
     val x2: Float,
     val y2: Float
 )
+
+/*
+* classe onde guarda informações sobre o bloco de um tipo de produto, a tag a qual ela representa, ou seja, a tag do produto == tag do bloco, os vértices do bloco, largura altura e as caixas que estão inclusas nela
+* */
 
 data class BlocoProduto(
     val tag: String,
@@ -23,12 +29,20 @@ data class BlocoProduto(
     val caixas: List<CaixaDetectada>
 )
 
+/*
+* as direções
+* */
+
 internal enum class DirecaoVizinho {
     ACIMA,
     ABAIXO,
     ESQUERDA,
     DIREITA
 }
+
+/*
+* conjunto de duplas que ditam quais conjuntos de vizinhos que tenham a msm tag entre eles e diferente da caixa atual são usadas para o saber se esta caixa será absolvida pelo bloco atual
+* */
 
 internal val combinacoesCercamentoPermitidas = setOf(
     setOf(DirecaoVizinho.ACIMA, DirecaoVizinho.DIREITA),
@@ -39,6 +53,10 @@ internal val combinacoesCercamentoPermitidas = setOf(
     setOf(DirecaoVizinho.ACIMA, DirecaoVizinho.ABAIXO)
 )
 
+/*
+* é usada para calculo para saber se são vizinhos diretos, ou seja, se vão ser considerados vizinhos na mesma linha ou coluna, isso é importante para criar o bloco e adicionar novas caixas
+* tem como entrada 2 caixas e o fator de tolerancia que neste caso ele é padronizado assim se calcula a distância e se está dentro do limite com base no fator de tolerancia
+* */
 fun saoVizinhosDiretos(
     caixaA: CaixaDetectada,
     caixaB: CaixaDetectada,
@@ -58,6 +76,10 @@ fun saoVizinhosDiretos(
     return distanciaX <= limiteX && distanciaY <= limiteY
 }
 
+/*
+* verifica apenas vizinhos laterais, tem como entrada 2 caixas e o fator de tolerancia
+* retorna um obj com as coordenadas das caixas e a largura referente a cada refereência
+* */
 fun saoVizinhosLaterais(
     caixaA: CaixaDetectada,
     caixaB: CaixaDetectada,
@@ -77,6 +99,11 @@ fun saoVizinhosLaterais(
         fatorTolerancia = fatorTolerancia
     )
 }
+
+/*
+* é uma função é chamada pela saoVizinhosLaterais, tem como entrada 2 caixas e o fator de tolerancia que é enviado por lá
+* faz as contas sobre altura média, diferença de centros X e Y, verifica se estão no mesmo nível e retorna se é verdade ou não que estão no mesmo nível vertical e se está abaixo do valor limite mínimo
+* */
 
 internal fun saoRetangulosVizinhosLaterais(
     x1A: Float,
@@ -115,12 +142,21 @@ internal fun saoRetangulosVizinhosLaterais(
     return distanciaX <= limiteX && mesmoNivelVertical
 }
 
+
+/*
+* faz o calculo da distancia
+* */
 internal fun distanciaCentros(a: CaixaDetectada, b: CaixaDetectada): Float {
     val dx = ((a.x1 + a.x2) - (b.x1 + b.x2)) / 2f
     val dy = ((a.y1 + a.y2) - (b.y1 + b.y2)) / 2f
     return dx * dx + dy * dy
 }
 
+
+/*
+* essa função tem como foco obter quais são os lados que está o vizinho, como entrada a gente tem a origem e vizinho, que seria onde que o vizinho se encontra
+* para isso usamos as coordenadas x e y onde retorna a direção relativa
+* */
 internal fun obterDirecaoRelativa(
     origem: CaixaDetectada,
     vizinho: CaixaDetectada
@@ -143,6 +179,12 @@ internal fun obterDirecaoRelativa(
     }
 }
 
+/*
+* faz a chamada servico montagem que recebe uma lista de caixas detectadas, cria uma lista de blocos que terá adicionado os blocos montados, caso essa caixa já faça parte de um outro bloco então ele entrará na lista de usados
+* caixas na lista de usados não farão parte de nenhuma outro bloco e serão ignorados
+* aqueles não estão na lista de usados serão testados para ver se entram na montagem atual de bloco
+* no fim cria os blocos com as coordenadas, a tag largura e altura e no fim retorna os blocos
+* */
 class ServicoMontagemBlocos(
     private val fatorTolerancia: Float = 0.25f
 ) {
