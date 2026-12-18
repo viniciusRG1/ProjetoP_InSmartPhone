@@ -9,22 +9,23 @@ import com.example.projetop.back.IA.n3ConjuntoRegraGondola
 import com.example.projetop.back.IA.n4ConjuntoRegraGeladeira
 import com.example.projetop.back.IA.n4ConjuntoRegraGondola
 import com.example.projetop.back.IA.n5ConjuntoRegraGeladeira
-import com.example.projetop.back.IA.tags1ponto5L
-import com.example.projetop.back.IA.tags2L
-import com.example.projetop.back.IA.tags600ml
-import com.example.projetop.back.IA.tagsAgua500mlETonica
-import com.example.projetop.back.IA.tagsBaby
-import com.example.projetop.back.IA.tagsLata
+
 /*
 * é uma class que indica a ordem, essa ordem será usada para saber quem deve estar acima de quem nas análises de nível
 * */
 enum class NivelRegra(val ordem: Int, val descricao: String) {
-    N1(1, "N1"),
-    N2(2, "N2"),
-    N3(3, "N3"),
-    N4(4, "N4"),
-    N5(5, "N5")
+    N1GO(1, "N1"),
+    N2GO(2, "N2"),
+    N3GO(3, "N3"),
+    N4GO(4, "N4"),
+    N5GO(5, "N5"),
+    N1GE(1, "N1"),
+    N2GE(2, "N2"),
+    N3GE(3, "N3"),
+    N4GE(4, "N4"),
+    N5GE(5, "N5")
 }
+
 
 /*
 * class de blocoNivel, trazendo todas as informações que é necessário para a criação de um bloco de nível, tem o nível de regra, o nome do nível, os vértices do bloco,
@@ -80,15 +81,15 @@ data class ResultadoNiveis(
 * */
 
 internal fun obterNivelTag(tag: String): NivelRegra? = when {
-    n1ConjuntoRegraGondola.any { tag in it } -> NivelRegra.N1
-    n2ConjuntoRegraGondola.any { tag in it } -> NivelRegra.N2
-    n3ConjuntoRegraGondola.any { tag in it } -> NivelRegra.N3
-    n4ConjuntoRegraGondola.any { tag in it } -> NivelRegra.N4
-    n1ConjuntoRegraGeladeira.any { tag in it } -> NivelRegra.N1
-    n2ConjuntoRegraGeladeira.any { tag in it } -> NivelRegra.N2
-    n3ConjuntoRegraGeladeira.any { tag in it } -> NivelRegra.N3
-    n4ConjuntoRegraGeladeira.any { tag in it } -> NivelRegra.N4
-    n5ConjuntoRegraGeladeira.any { tag in it } -> NivelRegra.N5
+    n1ConjuntoRegraGondola.any { tag in it } -> NivelRegra.N1GO
+    n2ConjuntoRegraGondola.any { tag in it } -> NivelRegra.N2GO
+    n3ConjuntoRegraGondola.any { tag in it } -> NivelRegra.N3GO
+    n4ConjuntoRegraGondola.any { tag in it } -> NivelRegra.N4GO
+    n1ConjuntoRegraGeladeira.any { tag in it } -> NivelRegra.N1GE
+    n2ConjuntoRegraGeladeira.any { tag in it } -> NivelRegra.N2GE
+    n3ConjuntoRegraGeladeira.any { tag in it } -> NivelRegra.N3GE
+    n4ConjuntoRegraGeladeira.any { tag in it } -> NivelRegra.N4GE
+    n5ConjuntoRegraGeladeira.any { tag in it } -> NivelRegra.N5GE
     else -> null
 }
 

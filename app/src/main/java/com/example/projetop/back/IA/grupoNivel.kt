@@ -21,7 +21,6 @@ val n4ConjuntoRegraGondola = setOf(
 )
 
 val n1ConjuntoRegraGeladeira = setOf(
-
     tagsAgua500mlETonica
 )
 

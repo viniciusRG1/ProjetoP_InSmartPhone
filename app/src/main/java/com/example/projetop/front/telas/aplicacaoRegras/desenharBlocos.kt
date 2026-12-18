@@ -96,9 +96,15 @@ class DesenhoBlocos {
     }
 
     private fun obterCorNivel(nivel: NivelRegra): Int = when (nivel) {
-        NivelRegra.N1 -> Color.rgb(0, 200, 255)
-        NivelRegra.N2 -> Color.rgb(255, 193, 7)
-        NivelRegra.N3 -> Color.rgb(156, 39, 176)
-        NivelRegra.N4 -> Color.rgb(255, 87, 34)
+        NivelRegra.N1GO -> Color.rgb(0, 200, 255)
+        NivelRegra.N2GO -> Color.rgb(255, 193, 7)
+        NivelRegra.N3GO -> Color.rgb(156, 39, 176)
+        NivelRegra.N4GO -> Color.rgb(255, 87, 34)
+        NivelRegra.N5GO -> Color.rgb(34, 139, 34)
+        NivelRegra.N1GE -> Color.rgb(159, 139, 34)
+        NivelRegra.N2GE -> Color.rgb(34, 139, 169)
+        NivelRegra.N3GE -> Color.rgb(147, 139, 34)
+        NivelRegra.N4GE -> Color.rgb(34, 147, 34)
+        NivelRegra.N5GE -> Color.rgb(54,36,95)
     }
 }

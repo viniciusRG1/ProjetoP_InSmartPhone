@@ -1,6 +1,7 @@
 package com.example.projetop.back.IA.regras
 
 import android.util.Log
+import android.util.Log.d
 import com.example.projetop.back.IA.*
 import com.example.projetop.back.IA.regras.NivelRegra.*
 
@@ -13,21 +14,24 @@ data class ErroOrganizacao(
 * lista das regras de Nivel da Organização do tipo gôndola que estão no backRegraNivelProduto.kt
 * */
 private fun obterConjuntoDoNivelGondola(nivel: NivelRegra): List<Collection<String>> = when (nivel) {
-    N1 -> n1ConjuntoRegraGondola.toList()
-    N2 -> n2ConjuntoRegraGondola.toList()
-    N3 -> n3ConjuntoRegraGondola.toList()
-    N4 -> n4ConjuntoRegraGondola.toList()
+    N1GO -> n1ConjuntoRegraGondola.toList()
+    N2GO -> n2ConjuntoRegraGondola.toList()
+    N3GO -> n3ConjuntoRegraGondola.toList()
+    N4GO -> n4ConjuntoRegraGondola.toList()
     else -> {
         throw IllegalArgumentException("Nivel não suportado: $nivel")
     }
 }
 
 private fun obterConjuntoDoNivelGeladeira(nivel: NivelRegra): List<Collection<String>> = when (nivel) {
-    N1 -> n1ConjuntoRegraGeladeira.toList()
-    N2 -> n2ConjuntoRegraGeladeira.toList()
-    N3 -> n3ConjuntoRegraGeladeira.toList()
-    N4 -> n4ConjuntoRegraGeladeira.toList()
-    N5 -> n5ConjuntoRegraGeladeira.toList()
+    N1GE -> n1ConjuntoRegraGeladeira.toList()
+    N2GE -> n2ConjuntoRegraGeladeira.toList()
+    N3GE -> n3ConjuntoRegraGeladeira.toList()
+    N4GE -> n4ConjuntoRegraGeladeira.toList()
+    N5GE -> n5ConjuntoRegraGeladeira.toList()
+    else -> {
+        throw IllegalArgumentException("Nivel não suportado: $nivel")
+    }
 }
 
 /*
@@ -41,30 +45,34 @@ class regraDeOrganizacaoNivel {
         val erros = mutableListOf<ErroOrganizacao>()
         for (blocoNivel in blocoNiveis) {
             val ordemEsquerdaParaDireita = ordenarEsquerdaParaDireita(blocoNivel)
-            val conjuntoDoNivel = when{
-                opcaoRegra == "Conjunto Gôndola" -> obterConjuntoDoNivelGondola(blocoNivel.nivel).flatten()
+            Log.d("teste do tiaguin", opcaoRegra)
+            var conjuntoDoNivel = when{
                 opcaoRegra == "Conjunto Geladeira" -> obterConjuntoDoNivelGeladeira(blocoNivel.nivel).flatten()
+                opcaoRegra == "Conjunto Gôndola" -> obterConjuntoDoNivelGondola(blocoNivel.nivel).flatten()
                 else -> {
-                    obterConjuntoDoNivelGondola(blocoNivel.nivel).flatten()
+                    obterConjuntoDoNivelGeladeira(blocoNivel.nivel).flatten()
                 }
             }
-
             var idAtual = 0
             var itemEsperado = 0
+            d("ORG_NIVEL", "nivel: ${blocoNivel.nivel}")
+            for(item in conjuntoDoNivel){
+                d("teste para ver se ta puxando corretamente", "conjunto: $item")
+            }
 
             while (idAtual < ordemEsquerdaParaDireita.size && itemEsperado < conjuntoDoNivel.size) {
                 val tagAtual = ordemEsquerdaParaDireita[idAtual].tag
                 val tagEsperada = conjuntoDoNivel[itemEsperado]
 
                 if (tagAtual == tagEsperada) {
-                    Log.d("ORG_NIVEL", "Acertou: $tagAtual")
+                    d("ORG_NIVEL", "Acertou: $tagAtual")
                     idAtual++
                 } else if (itemEsperado + 1 < conjuntoDoNivel.size && tagAtual == conjuntoDoNivel[itemEsperado + 1]) {
-                    Log.d("ORG_NIVEL", "Avancou sequencia: $tagAtual")
+                    d("ORG_NIVEL", "Avancou sequencia: $tagAtual")
                     idAtual++
                     itemEsperado++
                 } else {
-                    Log.d("ORG_NIVEL", "Tag diferente: $tagAtual != $tagEsperada")
+                    d("ORG_NIVEL", "Tag diferente: $tagAtual != $tagEsperada")
                     itemEsperado++
                 }
             }

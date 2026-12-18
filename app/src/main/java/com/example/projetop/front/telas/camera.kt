@@ -61,13 +61,20 @@ import com.example.projetop.back.IA.regras.ErroOrganizacao
 import com.example.projetop.back.IA.regras.NivelRegra
 import com.example.projetop.back.IA.tagsTiposDeRegra
 import com.example.projetop.front.telas.aplicacaoRegras.DesenhoBlocos
+import com.example.projetop.front.telas.aplicacaoRegras.selecaoRegraPopUp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
+private var opcaoEscolhida by mutableStateOf(tagsTiposDeRegra.firstOrNull() ?: "")
+private var mostrarPopUp by mutableStateOf(false)
 @Composable
 fun camera(onVoltar: () -> Unit) {
+
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
@@ -103,8 +110,6 @@ fun camera(onVoltar: () -> Unit) {
     var errosAdvAtuais by remember { mutableStateOf<List<ErroAbsorcaoNivelAdv>>(emptyList()) }
     var errosOrganizacaoDeNivel by remember { mutableStateOf<List<ErroOrganizacao>>(emptyList()) }
     val configuracao = LocalConfiguration.current
-    val opcaoEscolhida by remember {mutableStateOf(tagsTiposDeRegra.first())}
-
 
     LaunchedEffect(configuracao.orientation) {
         val rotacaoTela = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -471,52 +476,52 @@ private fun botoesControle(
     onNovaFoto: () -> Unit,
     onVoltar: () -> Unit
 ) {
+
     if (!fotoExiste) {
-        IconButton(onClick = onGaleria, enabled = !processando) {
-            Icon(
-                painter = painterResource(id = R.drawable.gallery_icon),
-                contentDescription = "Galeria",
-                tint = Color.Black
-            )
-            Text(
-                text = "Selecione a Foto",
-                color = Color.Black,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold
-            )
+        TextButton(onClick = onGaleria) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    painter = painterResource(id = R.drawable.gallery_icon),
+                    contentDescription = "Galeria",
+                    tint = Color.Black
+                )
+                Text(
+                    text = "Seleciar a Foto",
+                    color = Color.Black,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
 
-        IconButton(
-            enabled = temPermissao && !processando,
-            onClick = onCapturar
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.camera_icon),
-                contentDescription = "Tirar foto",
-                tint = Color.Black,
-                modifier = Modifier.size(36.dp),
-            )
-            Text(
-                text = "Tirar Foto",
-                color = Color.Black,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold
-            )
+        TextButton(onClick = onCapturar) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    painter = painterResource(id = R.drawable.camera_icon),
+                    contentDescription = "Tirar outra foto",
+                    tint = Color.Black
+                )
+                Text(
+                    text = "Tirar Foto",
+                    color = Color.Black,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
 
-        IconButton(onClick = onVoltar, enabled = !processando) {
-            Icon(
-                painter = painterResource(id = R.drawable.back_icon),
-                contentDescription = "Voltar",
-                tint = Color.Black
-            )
-            Text(
-                text = "Tela inicial",
-                color = Color.Black,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold
-            )
+        TextButton(onClick = {mostrarPopUp = true}){
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    painter = painterResource(id = R.drawable.config_icon),
+                    contentDescription = "Voltar",
+                    tint = Color.Black
+                )
+                Text(text = opcaoEscolhida, color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         }
+        }
+        if(mostrarPopUp) selecaoRegraPopUp(tagsTiposDeRegra.toList(), onSelecionar = {opcaoEscolhida = it}, onFechar = {mostrarPopUp = false})
+
     } else {
         TextButton(onClick = onNovaFoto) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
