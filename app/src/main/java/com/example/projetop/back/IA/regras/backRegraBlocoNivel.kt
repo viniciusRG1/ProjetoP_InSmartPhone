@@ -38,11 +38,13 @@ internal class ServicoMontagemNiveis(
 ) {
     fun montarNiveis(
         todasCaixas: List<CaixaDetectada>,
-        blocosProdutos: List<BlocoProduto>
+        blocosProdutos: List<BlocoProduto>,
+        opcaoEscolhida: String
     ): ResultadoMontagemNiveis {
         if (todasCaixas.isEmpty()) {
             return ResultadoMontagemNiveis(emptyList(), emptyList())
         }
+
 
         val caixasEmBlocos = blocosProdutos.flatMap { it.caixas }.toSet()
         val unidadesAdv = coletarUnidadesAdv(todasCaixas, blocosProdutos, caixasEmBlocos)
@@ -50,12 +52,29 @@ internal class ServicoMontagemNiveis(
         val blocosNiveis = mutableListOf<BlocoNivel>()
         val errosAdvAbsorvidos = mutableListOf<ErroAbsorcaoNivelAdv>()
 
-        for (nivel in NivelRegra.entries) {
+        val niveisDaRegra = if (opcaoEscolhida.contains("geladeira", ignoreCase = true)) {
+            listOf(
+                NivelRegra.N1GE,
+                NivelRegra.N2GE,
+                NivelRegra.N3GE,
+                NivelRegra.N4GE,
+                NivelRegra.N5GE
+            )
+        } else {
+            listOf(
+                NivelRegra.N1GO,
+                NivelRegra.N2GO,
+                NivelRegra.N3GO,
+                NivelRegra.N4GO
+            )
+        }
+
+        for (nivel in niveisDaRegra) {
             val blocosMineiroNivel = blocosProdutos.filter {
-                obterNivelTag(it.tag) == nivel && ehProdutoMineiro(it.tag)
+                obterNivelTag(it.tag, opcaoEscolhida) == nivel && ehProdutoMineiro(it.tag)
             }
             val caixasMineiroIsoladasNivel = todasCaixas.filter {
-                it !in caixasEmBlocos && obterNivelTag(it.tag) == nivel && ehProdutoMineiro(it.tag)
+                it !in caixasEmBlocos && obterNivelTag(it.tag, opcaoEscolhida) == nivel && ehProdutoMineiro(it.tag)
             }
 
             if (blocosMineiroNivel.isEmpty() && caixasMineiroIsoladasNivel.isEmpty()) continue
@@ -82,9 +101,9 @@ internal class ServicoMontagemNiveis(
     }
 
     /*
-    * função que tem como entrada todas as caixas, blocos de produto e as caixas avulsas
-    * é adicionado na lista de adv todos aqueles que tem como true a função de ehProdutoAdv
-    * */
+- função que tem como entrada todas as caixas, blocos de produto e as caixas avulsas
+- é adicionado na lista de adv todos aqueles que tem como true a função de ehProdutoAdv
+- */
     private fun coletarUnidadesAdv(
         todasCaixas: List<CaixaDetectada>,
         blocosProdutos: List<BlocoProduto>,
@@ -104,10 +123,10 @@ internal class ServicoMontagemNiveis(
         }
         return unidades
     }
-/*
-* função que recebe o nivel de regra, as caixas de mineiro, as unidades adv, as unidades consumidas e a lista de erros
-* a função verifica se o produto adv é cercado 3 produto mineiro ou se são 2 produtos porém com lados participantes das duplas de direções permitidas
-* */
+    /*
+    * função que recebe o nivel de regra, as caixas de mineiro, as unidades adv, as unidades consumidas e a lista de erros
+    * a função verifica se o produto adv é cercado 3 produto mineiro ou se são 2 produtos porém com lados participantes das duplas de direções permitidas
+    * */
     private fun absorverAdvNoNivel(
         nivel: NivelRegra,
         caixasMineiroNivel: List<CaixaDetectada>,
@@ -159,9 +178,9 @@ internal class ServicoMontagemNiveis(
     }
 
     /*
-    * a função recebe uma lista de blocos de mineiros, as caixas isoladas, e as unidades adv absorvidas
-    * adicione todos os elementos horizontais na lista de elementos em uma lista
-    * */
+* a função recebe uma lista de blocos de mineiros, as caixas isoladas, e as unidades adv absorvidas
+* adicione todos os elementos horizontais na lista de elementos em uma lista
+* */
 
     private fun criarElementosHorizontais(
         blocosMineiro: List<BlocoProduto>,
@@ -225,9 +244,9 @@ internal class ServicoMontagemNiveis(
     }
 
     /*
-    * recebe o nivel e a lista dos elementos agrupados são adicionados por nível se baseando em ser vizinho ou não
-    * faz a chamada da criação do bloco e por fim retorna o resultado da criação do bloco
-    * */
+* recebe o nivel e a lista dos elementos agrupados são adicionados por nível se baseando em ser vizinho ou não
+* faz a chamada da criação do bloco e por fim retorna o resultado da criação do bloco
+* */
 
     private fun agruparBlocosHorizontais(
         nivel: NivelRegra,
@@ -280,9 +299,9 @@ internal class ServicoMontagemNiveis(
     }
 
     /*
-    * recebe o nivel e a lista dos elementos faz a separação dos blocosMineiro e os isolados
-    * o retorno é o bloco com o nível do bloco, as coordenadas, largura e altura e as caixas que fazem parte
-    * */
+* recebe o nivel e a lista dos elementos faz a separação dos blocosMineiro e os isolados
+* o retorno é o bloco com o nível do bloco, as coordenadas, largura e altura e as caixas que fazem parte
+ */
     private fun construirBlocoNivel(
         nivel: NivelRegra,
         grupo: List<ElementoHorizontalNivel>

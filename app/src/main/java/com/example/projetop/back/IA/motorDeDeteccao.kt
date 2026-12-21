@@ -157,7 +157,7 @@ class motorDeDeteccao(
 
         val blocosIniciais = servicoBlocos.montarBlocos(caixas)
         val resultadoFinal = servicoAbsorcao.absorverIntrusos(caixas, blocosIniciais)
-        val resultadoNiveis = servicoNiveis.processarNiveis(caixas, resultadoFinal.blocos)
+        val resultadoNiveis = servicoNiveis.processarNiveis(caixas, resultadoFinal.blocos, opcaoEscolhida)
         Log.d("teste do tiaguin", opcaoEscolhida)
         val resultadoOrganizacaoDoNivel = servicoOrganizacao.executar(resultadoNiveis.blocosNiveis, opcaoEscolhida)
 

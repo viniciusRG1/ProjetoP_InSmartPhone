@@ -70,9 +70,10 @@ class ServicoRegraNivel(
 
     fun processarNiveis(
         todasCaixas: List<CaixaDetectada>,
-        blocosProdutos: List<BlocoProduto>
+        blocosProdutos: List<BlocoProduto>,
+        opcaoEscolhida: String
     ): ResultadoNiveis {
-        val montagem = servicoMontagem.montarNiveis(todasCaixas, blocosProdutos)
+        val montagem = servicoMontagem.montarNiveis(todasCaixas, blocosProdutos, opcaoEscolhida)
         val errosNiveis = servicoValidacao.validarHierarquiaVertical(montagem.blocosNiveis)
         val niveisCriados = montagem.blocosNiveis.map { it.nivel }.distinct()
 

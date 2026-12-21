@@ -80,18 +80,29 @@ data class ResultadoNiveis(
 * caso não caisa em nenhum então será retornado null
 * */
 
-internal fun obterNivelTag(tag: String): NivelRegra? = when {
-    n1ConjuntoRegraGondola.any { tag in it } -> NivelRegra.N1GO
-    n2ConjuntoRegraGondola.any { tag in it } -> NivelRegra.N2GO
-    n3ConjuntoRegraGondola.any { tag in it } -> NivelRegra.N3GO
-    n4ConjuntoRegraGondola.any { tag in it } -> NivelRegra.N4GO
-    n1ConjuntoRegraGeladeira.any { tag in it } -> NivelRegra.N1GE
-    n2ConjuntoRegraGeladeira.any { tag in it } -> NivelRegra.N2GE
-    n3ConjuntoRegraGeladeira.any { tag in it } -> NivelRegra.N3GE
-    n4ConjuntoRegraGeladeira.any { tag in it } -> NivelRegra.N4GE
-    n5ConjuntoRegraGeladeira.any { tag in it } -> NivelRegra.N5GE
-    else -> null
-}
+/*
+- busca qual nível a tag pertence conforme a opcaoEscolhida (gôndola ou geladeira)
+- retorna null se não cair em nenhum conjunto
+- */
+internal fun obterNivelTag(tag: String, opcaoEscolhida: String): NivelRegra? =
+    if (opcaoEscolhida.contains("geladeira", ignoreCase = true)) {
+        when {
+            n1ConjuntoRegraGeladeira.any { tag in it } -> NivelRegra.N1GE
+            n2ConjuntoRegraGeladeira.any { tag in it } -> NivelRegra.N2GE
+            n3ConjuntoRegraGeladeira.any { tag in it } -> NivelRegra.N3GE
+            n4ConjuntoRegraGeladeira.any { tag in it } -> NivelRegra.N4GE
+            n5ConjuntoRegraGeladeira.any { tag in it } -> NivelRegra.N5GE
+            else -> null
+        }
+    } else {
+        when {
+            n1ConjuntoRegraGondola.any { tag in it } -> NivelRegra.N1GO
+            n2ConjuntoRegraGondola.any { tag in it } -> NivelRegra.N2GO
+            n3ConjuntoRegraGondola.any { tag in it } -> NivelRegra.N3GO
+            n4ConjuntoRegraGondola.any { tag in it } -> NivelRegra.N4GO
+            else -> null
+        }
+    }
 
 /*é uma função que separa produtos minerios de produtos adversários, faz isso olhando a tag do produto, todos os produtos carregam uma tag, as tags que não são da refrigerantes do triangulo carregam Adv no seu nome
 * então o teste é procurar a existencia de Adv na tag, retornando Treu ou False a depender da existeência
