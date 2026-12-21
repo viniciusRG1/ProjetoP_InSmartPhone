@@ -9,6 +9,13 @@ import com.example.projetop.back.IA.n3ConjuntoRegraGondola
 import com.example.projetop.back.IA.n4ConjuntoRegraGeladeira
 import com.example.projetop.back.IA.n4ConjuntoRegraGondola
 import com.example.projetop.back.IA.n5ConjuntoRegraGeladeira
+import com.example.projetop.back.IA.n1ConjuntoRegraIlha
+import com.example.projetop.back.IA.n2ConjuntoRegraIlha
+import com.example.projetop.back.IA.n1ConjuntoRegraPontaGondola
+import com.example.projetop.back.IA.n2ConjuntoRegraPontaGondola
+import com.example.projetop.back.IA.n3ConjuntoRegraPontaGondola
+import com.example.projetop.back.IA.n3ConjuntoRegraIlha
+import com.example.projetop.back.IA.n4ConjuntoRegraPontaGondola
 
 /*
 * é uma class que indica a ordem, essa ordem será usada para saber quem deve estar acima de quem nas análises de nível
@@ -23,7 +30,14 @@ enum class NivelRegra(val ordem: Int, val descricao: String) {
     N2GE(2, "N2"),
     N3GE(3, "N3"),
     N4GE(4, "N4"),
-    N5GE(5, "N5")
+    N5GE(5, "N5"),
+    N1PGO(1, "N1"),
+    N2PG0(2, "N2"),
+    N3PGO(3, "N3"),
+    N4PGO(4, "N4"),
+    N1I(1, "N1"),
+    N2I(2, "N2"),
+    N3I(3, "N3"),
 }
 
 
@@ -94,12 +108,27 @@ internal fun obterNivelTag(tag: String, opcaoEscolhida: String): NivelRegra? =
             n5ConjuntoRegraGeladeira.any { tag in it } -> NivelRegra.N5GE
             else -> null
         }
-    } else {
+    }else if(opcaoEscolhida.contains("gondola", ignoreCase = true)) {
         when {
             n1ConjuntoRegraGondola.any { tag in it } -> NivelRegra.N1GO
             n2ConjuntoRegraGondola.any { tag in it } -> NivelRegra.N2GO
             n3ConjuntoRegraGondola.any { tag in it } -> NivelRegra.N3GO
             n4ConjuntoRegraGondola.any { tag in it } -> NivelRegra.N4GO
+            else -> null
+        }
+    }else if(opcaoEscolhida.contains("ponta de gondola", ignoreCase = true)){
+        when {
+            n1ConjuntoRegraPontaGondola.any { tag in it } -> NivelRegra.N1PGO
+            n2ConjuntoRegraPontaGondola.any { tag in it } -> NivelRegra.N2PG0
+            n3ConjuntoRegraPontaGondola.any { tag in it } -> NivelRegra.N3PGO
+            n4ConjuntoRegraPontaGondola.any { tag in it } -> NivelRegra.N4PGO
+            else -> null
+        }
+    }else{
+        when {
+            n1ConjuntoRegraIlha.any { tag in it } -> NivelRegra.N1I
+            n2ConjuntoRegraIlha.any { tag in it } -> NivelRegra.N2I
+            n3ConjuntoRegraIlha.any { tag in it } -> NivelRegra.N3I
             else -> null
         }
     }

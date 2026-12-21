@@ -58,6 +58,29 @@ val tagsAgua500mlETonica = setOf(
 
 val tagsTiposDeRegra = setOf(
     "Conjunto Gôndola",
-    "Conjunto Geladeira"
+    "Conjunto Geladeira",
+    "Conjunto de Ponta de Gôndola",
+    "Conjunto de Ilha",
 )
 
+val tagsLatasGuarana = setOf(
+    "GuaranaMineiroLataPadrao",
+    "GuaranaZeroMineiroLataPadrao",
+)
+
+val tagUnicoZap2l = setOf(
+    "ColaZapGarrafa2L",
+)
+
+val tagUnicoGuarana2l = setOf(
+    "GuaranaMineiroGarrafa2L",
+    "GuaranaZeroMineiroGarrafa2L",
+)
+
+val tagUnicoGuarana2L = setOf(
+    "GuaranaMineiroGarrafa2L",
+)
+
+val tagUnicoGuarana2LZero = setOf(
+    "GuaranaZeroMineiroGarrafa2L",
+)

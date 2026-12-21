@@ -31,7 +31,6 @@ val n2ConjuntoRegraGeladeira = setOf(
 
 val n3ConjuntoRegraGeladeira = setOf(
     tags600ml
-
 )
 
 val n4ConjuntoRegraGeladeira = setOf(
@@ -43,4 +42,33 @@ val n4ConjuntoRegraGeladeira = setOf(
 
 val n5ConjuntoRegraGeladeira = setOf(
     tags1ponto5L
+)
+
+val n1ConjuntoRegraPontaGondola = setOf(
+    tagsLatasGuarana
+)
+
+val n2ConjuntoRegraPontaGondola = setOf(
+    tags600ml
+)
+
+val n3ConjuntoRegraPontaGondola = setOf(
+    tagUnicoZap2l
+)
+
+val n4ConjuntoRegraPontaGondola = setOf(
+    tagUnicoGuarana2l
+)
+
+val n1ConjuntoRegraIlha = setOf(
+    tagUnicoGuarana2L
+)
+
+val n2ConjuntoRegraIlha = setOf(
+    tagUnicoGuarana2LZero
+)
+
+
+val n3ConjuntoRegraIlha = setOf(
+    tagUnicoZap2l
 )

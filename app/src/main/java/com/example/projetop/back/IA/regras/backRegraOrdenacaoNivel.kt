@@ -34,6 +34,24 @@ private fun obterConjuntoDoNivelGeladeira(nivel: NivelRegra): List<Collection<St
     }
 }
 
+private fun obterConjuntoDoNivelPontaGondola(nivel: NivelRegra): List<Collection<String>> = when (nivel) {
+    N1PGO -> n1ConjuntoRegraPontaGondola.toList()
+    N2PG0 -> n2ConjuntoRegraPontaGondola.toList()
+    N3PGO -> n3ConjuntoRegraPontaGondola.toList()
+    else -> {
+        throw IllegalArgumentException("Nivel não suportado: $nivel")
+    }
+}
+
+private fun obterConjuntoDoNivelIlha(nivel: NivelRegra): List<Collection<String>> = when (nivel) {
+    N1I -> n1ConjuntoRegraIlha.toList()
+    N2I -> n2ConjuntoRegraIlha.toList()
+    N3I -> n3ConjuntoRegraIlha.toList()
+    else -> {
+        throw IllegalArgumentException("Nivel não suportado: $nivel")
+    }
+}
+
 /*
 * recebe uma lista de bloco de Nivel, entra em cada bloco de nivel procura a caixa mais a esquerda e passa um a um verificando a ordem em relação ao respectivo nível
 * caso o produto não tenha a tag esperada, olha a próxima tag e testa novamente, neste caso em específico caso dê match matem a nova tag de teste e pula para o próximo produto
@@ -49,6 +67,8 @@ class regraDeOrganizacaoNivel {
             var conjuntoDoNivel = when{
                 opcaoRegra == "Conjunto Geladeira" -> obterConjuntoDoNivelGeladeira(blocoNivel.nivel).flatten()
                 opcaoRegra == "Conjunto Gôndola" -> obterConjuntoDoNivelGondola(blocoNivel.nivel).flatten()
+                opcaoRegra == "Conjunto de Ponta de Gôndola" -> obterConjuntoDoNivelPontaGondola(blocoNivel.nivel).flatten()
+                opcaoRegra == "Conjunto de Ilha" -> obterConjuntoDoNivelIlha(blocoNivel.nivel).flatten()
                 else -> {
                     obterConjuntoDoNivelGeladeira(blocoNivel.nivel).flatten()
                 }
