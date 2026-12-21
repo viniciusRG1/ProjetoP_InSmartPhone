@@ -105,6 +105,13 @@ class DesenhoBlocos {
         NivelRegra.N2GE -> Color.rgb(34, 139, 169)
         NivelRegra.N3GE -> Color.rgb(147, 139, 34)
         NivelRegra.N4GE -> Color.rgb(34, 147, 34)
-        NivelRegra.N5GE -> Color.rgb(54,36,95)
+        NivelRegra.N5GE -> Color.rgb(54, 36, 95)
+        NivelRegra.N1PGO -> Color.rgb(233, 30, 99)
+        NivelRegra.N2PG0 -> Color.rgb(200, 0, 0)
+        NivelRegra.N3PGO -> Color.rgb(21, 70, 200)
+        NivelRegra.N4PGO -> Color.rgb(121, 85, 72)
+        NivelRegra.N1I -> Color.rgb(0, 200, 83)
+        NivelRegra.N2I -> Color.rgb(255, 105, 180)
+        NivelRegra.N3I -> Color.rgb(128, 0, 32)
     }
 }
