@@ -84,3 +84,42 @@ val tagUnicoGuarana2L = setOf(
 val tagUnicoGuarana2LZero = setOf(
     "GuaranaZeroMineiroGarrafa2L",
 )
+
+val tagsFamiliaZap = setOf(
+    "ColaZapFardoGarrafa2L",
+    "ColaZapFardoLataPadrao",
+    "ColaZapGarrafa1.5L",
+)
+/**
+val skuParaVizinhanca = setOf(
+    "GuaranaMineiroLataPadrao",
+    "GuaranaZeroMineiroLataPadrao",
+    "ColaZapLataPadrao",
+    "GuaranaMineiroGarrafa600ml",
+    "GuaranaZeroMineiroGarrafa600ml",
+    "GuaranaMineiroGarrafa2L",
+    "GuaranaZeroMineiroGarrafa2L",
+    "GuaranaMineiroGarrafaBaby",
+    "GuaranaZeroMineiroGarrafaBaby",
+    "TonicaMineiroLataPadrao",
+    "FrutaMineiroGarrafa2L",
+    "FrutaMineiroLataPadrao",
+)
+
+val skuParaSuperHiper = setOf(
+    "GuaranaMineiroLataPadrao",
+    "GuaranaZeroMineiroLataPadrao",
+    "ColaZapLataPadrao",
+    "GuaranaMineiroGarrafa600ml",
+    "GuaranaZeroMineiroGarrafa600ml",
+    "GuaranaMineiroGarrafa2L",
+    "GuaranaZeroMineiroGarrafa2L",
+    "GuaranaMineiroGarrafaBaby",
+    "GuaranaZeroMineiroGarrafaBaby",
+    "TonicaMineiroLataPadrao",
+    "FrutaMineiroGarrafa2L",
+    "FrutaMineiroLataPadrao",
+    "GuaranaMineiroGarrafa1.5L",
+    "GuaranaZeroMineiroGarrafa1.5L",
+    "ColaZapGarrafa1.5L",
+)**/

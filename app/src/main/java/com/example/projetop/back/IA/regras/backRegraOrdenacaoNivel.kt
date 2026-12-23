@@ -1,5 +1,6 @@
 package com.example.projetop.back.IA.regras
 
+import android.annotation.SuppressLint
 import android.util.Log
 import android.util.Log.d
 import com.example.projetop.back.IA.*
@@ -8,6 +9,11 @@ import com.example.projetop.back.IA.regras.NivelRegra.*
 data class ErroOrganizacao(
     val nivel: NivelRegra,
     val tagEncontrarda: String
+)
+
+data class ErroNivelProporcao(
+    val nivel: MutableList<ErroOrganizacao> = mutableListOf(),
+    val proportion: Float,
 )
 
 /*
@@ -38,6 +44,7 @@ private fun obterConjuntoDoNivelPontaGondola(nivel: NivelRegra): List<Collection
     N1PGO -> n1ConjuntoRegraPontaGondola.toList()
     N2PG0 -> n2ConjuntoRegraPontaGondola.toList()
     N3PGO -> n3ConjuntoRegraPontaGondola.toList()
+    N4PGO -> n4ConjuntoRegraPontaGondola.toList()
     else -> {
         throw IllegalArgumentException("Nivel não suportado: $nivel")
     }
@@ -59,8 +66,12 @@ private fun obterConjuntoDoNivelIlha(nivel: NivelRegra): List<Collection<String>
 * pós acabar as tag ou os produtos será guardado todos os produtos restantes como erro em uma lista de erro de organização e será ela q será retornado
 * */
 class regraDeOrganizacaoNivel {
-    fun executar(blocoNiveis: List<BlocoNivel>, opcaoRegra: String): MutableList<ErroOrganizacao> {
-        val erros = mutableListOf<ErroOrganizacao>()
+    @SuppressLint("SuspiciousIndentation")
+    fun executar(blocoNiveis: List<BlocoNivel>, opcaoRegra: String): MutableList<ErroNivelProporcao> {
+        val erros = mutableListOf<ErroNivelProporcao>()
+        var nrZap = 0f
+        var nrMineiro = 0f
+        val errosOrganizacao = mutableListOf<ErroOrganizacao>()
         for (blocoNivel in blocoNiveis) {
             val ordemEsquerdaParaDireita = ordenarEsquerdaParaDireita(blocoNivel)
             Log.d("teste do tiaguin", opcaoRegra)
@@ -79,8 +90,11 @@ class regraDeOrganizacaoNivel {
             for(item in conjuntoDoNivel){
                 d("teste para ver se ta puxando corretamente", "conjunto: $item")
             }
-
             while (idAtual < ordemEsquerdaParaDireita.size && itemEsperado < conjuntoDoNivel.size) {
+                nrZap =
+                    somaMais1Zap(nrZap, ordemEsquerdaParaDireita[idAtual]
+                    )
+                nrMineiro = nrMineiro + 1
                 val tagAtual = ordemEsquerdaParaDireita[idAtual].tag
                 val tagEsperada = conjuntoDoNivel[itemEsperado]
 
@@ -99,10 +113,21 @@ class regraDeOrganizacaoNivel {
 
             while (idAtual < ordemEsquerdaParaDireita.size) {
                 val item = ordemEsquerdaParaDireita[idAtual]
-                erros.add(ErroOrganizacao(blocoNivel.nivel, item.tag))
+                errosOrganizacao.add(ErroOrganizacao(blocoNivel.nivel, item.tag))
                 idAtual++
             }
+
         }
+        var prop = proporcaoMineiro(nrMineiro, nrZap)
+        Log.d("teste prop", "nrZap: $nrZap | nrMineiro: $nrMineiro | prop: $prop" )
+            if(prop > 0.2f){
+                erros.add(
+                    ErroNivelProporcao(
+                        errosOrganizacao,
+                        prop
+                    )
+                )
+            }
         return erros
     }
 

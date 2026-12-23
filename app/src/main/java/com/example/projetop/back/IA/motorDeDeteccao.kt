@@ -14,6 +14,7 @@ import com.example.projetop.back.IA.regras.CaixaDetectada
 import com.example.projetop.back.IA.regras.ErroAbsorcaoNivelAdv
 import com.example.projetop.back.IA.regras.ErroBloco
 import com.example.projetop.back.IA.regras.ErroNivel
+import com.example.projetop.back.IA.regras.ErroNivelProporcao
 import com.example.projetop.back.IA.regras.ErroOrganizacao
 import com.example.projetop.back.IA.regras.NivelRegra
 import com.example.projetop.back.IA.regras.ServicoAbsorcaoBlocos
@@ -36,7 +37,7 @@ data class ResultadoDeteccao(
     val blocosNiveis: List<BlocoNivel>,
     val niveisCriados: List<NivelRegra>,
     val errosNiveis: List<ErroNivel>,
-    val errosOrganizacaoNivel: MutableList<ErroOrganizacao>,
+    val errosOrganizacaoNivel: List<ErroNivelProporcao>,
     val errosAdvAbsorvidos: List<ErroAbsorcaoNivelAdv>
 )
 
@@ -144,7 +145,9 @@ class motorDeDeteccao(
     * aplica as regras de blocos desenvolvidos, as regras que estão aplicadas são as de bloco, absorvição, nivel e organização
     * */
     fun detectarComBlocos(bitmap: Bitmap, opcaoEscolhida: String): ResultadoDeteccao {
+        Log.d("teste do bloco antes det", opcaoEscolhida)
         val deteccoes = detectar(bitmap)
+        Log.d("teste do bloco depois det", opcaoEscolhida)
         val caixas = deteccoes.map {
             CaixaDetectada(
                 tag = it.label,
@@ -154,11 +157,13 @@ class motorDeDeteccao(
                 y2 = it.box.bottom * bitmap.height
             )
         }
-
+        Log.d("teste do bloco depois caixa", opcaoEscolhida)
         val blocosIniciais = servicoBlocos.montarBlocos(caixas)
+        Log.d("teste do bloco depois inic", opcaoEscolhida)
         val resultadoFinal = servicoAbsorcao.absorverIntrusos(caixas, blocosIniciais)
+        Log.d("teste do bloco depois rsf", opcaoEscolhida)
         val resultadoNiveis = servicoNiveis.processarNiveis(caixas, resultadoFinal.blocos, opcaoEscolhida)
-        Log.d("teste do tiaguin", opcaoEscolhida)
+        Log.d("teste do bloco", resultadoNiveis.niveisCriados.toString())
         val resultadoOrganizacaoDoNivel = servicoOrganizacao.executar(resultadoNiveis.blocosNiveis, opcaoEscolhida)
 
         return ResultadoDeteccao(

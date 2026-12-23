@@ -99,7 +99,7 @@ data class ResultadoNiveis(
 - retorna null se não cair em nenhum conjunto
 - */
 internal fun obterNivelTag(tag: String, opcaoEscolhida: String): NivelRegra? =
-    if (opcaoEscolhida.contains("geladeira", ignoreCase = true)) {
+    if (opcaoEscolhida.contains("Conjunto Geladeira", ignoreCase = true)) {
         when {
             n1ConjuntoRegraGeladeira.any { tag in it } -> NivelRegra.N1GE
             n2ConjuntoRegraGeladeira.any { tag in it } -> NivelRegra.N2GE
@@ -108,7 +108,7 @@ internal fun obterNivelTag(tag: String, opcaoEscolhida: String): NivelRegra? =
             n5ConjuntoRegraGeladeira.any { tag in it } -> NivelRegra.N5GE
             else -> null
         }
-    }else if(opcaoEscolhida.contains("gondola", ignoreCase = true)) {
+    }else if(opcaoEscolhida.contains("Conjunto Gôndola", ignoreCase = true)) {
         when {
             n1ConjuntoRegraGondola.any { tag in it } -> NivelRegra.N1GO
             n2ConjuntoRegraGondola.any { tag in it } -> NivelRegra.N2GO
@@ -116,7 +116,7 @@ internal fun obterNivelTag(tag: String, opcaoEscolhida: String): NivelRegra? =
             n4ConjuntoRegraGondola.any { tag in it } -> NivelRegra.N4GO
             else -> null
         }
-    }else if(opcaoEscolhida.contains("ponta de gondola", ignoreCase = true)){
+    }else if(opcaoEscolhida.contains("Conjunto de Ponta de Gôndola", ignoreCase = true)){
         when {
             n1ConjuntoRegraPontaGondola.any { tag in it } -> NivelRegra.N1PGO
             n2ConjuntoRegraPontaGondola.any { tag in it } -> NivelRegra.N2PG0

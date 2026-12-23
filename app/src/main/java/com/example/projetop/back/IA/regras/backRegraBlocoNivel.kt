@@ -60,14 +60,14 @@ internal class ServicoMontagemNiveis(
                 NivelRegra.N4GE,
                 NivelRegra.N5GE
             )
-        }else if(opcaoEscolhida.contains("gondola", ignoreCase = true)) {
+        }else if(opcaoEscolhida.contains("Conjunto Gôndola", ignoreCase = true)) {
             listOf(
                 NivelRegra.N1GO,
                 NivelRegra.N2GO,
                 NivelRegra.N3GO,
                 NivelRegra.N4GO
             )
-        }else if(opcaoEscolhida.contains("ponta de gondola", ignoreCase = true)){
+        }else if(opcaoEscolhida.contains("Conjunto de Ponta de Gôndola", ignoreCase = true)){
             listOf(
                 NivelRegra.N1PGO,
                 NivelRegra.N2PG0,

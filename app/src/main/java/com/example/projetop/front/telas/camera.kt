@@ -11,6 +11,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import android.util.Size
 import android.view.MotionEvent
 import android.view.Surface
@@ -57,7 +58,6 @@ import com.example.projetop.back.IA.regras.BlocoProduto
 import com.example.projetop.back.IA.regras.ErroAbsorcaoNivelAdv
 import com.example.projetop.back.IA.regras.ErroBloco
 import com.example.projetop.back.IA.regras.ErroNivel
-import com.example.projetop.back.IA.regras.ErroOrganizacao
 import com.example.projetop.back.IA.regras.NivelRegra
 import com.example.projetop.back.IA.tagsTiposDeRegra
 import com.example.projetop.front.telas.aplicacaoRegras.DesenhoBlocos
@@ -69,6 +69,7 @@ import java.util.concurrent.TimeUnit
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.example.projetop.back.IA.regras.ErroNivelProporcao
 
 private var opcaoEscolhida by mutableStateOf(tagsTiposDeRegra.firstOrNull() ?: "")
 private var mostrarPopUp by mutableStateOf(false)
@@ -86,15 +87,15 @@ fun camera(onVoltar: () -> Unit) {
             .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
             .setResolutionStrategy(
                 ResolutionStrategy(
-                    Size(640, 480),
-                    ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER
+                    Size(1280, 980),
+                    ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER
                 )
             )
             .build()
     }
     val imageCapture = remember {
         ImageCapture.Builder()
-            .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
             .setResolutionSelector(resolutionSelector)
             .build()
     }
@@ -108,7 +109,7 @@ fun camera(onVoltar: () -> Unit) {
     var niveisCriadosAtuais by remember { mutableStateOf<List<NivelRegra>>(emptyList()) }
     var errosNiveisAtuais by remember { mutableStateOf<List<ErroNivel>>(emptyList()) }
     var errosAdvAtuais by remember { mutableStateOf<List<ErroAbsorcaoNivelAdv>>(emptyList()) }
-    var errosOrganizacaoDeNivel by remember { mutableStateOf<List<ErroOrganizacao>>(emptyList()) }
+    var errosOrganizacaoDeNivel by remember { mutableStateOf<List<ErroNivelProporcao>>(emptyList()) }
     val configuracao = LocalConfiguration.current
 
     LaunchedEffect(configuracao.orientation) {
@@ -286,6 +287,8 @@ fun camera(onVoltar: () -> Unit) {
                                         errosAdvAtuais.isNotEmpty() ||
                                         errosOrganizacaoDeNivel.isNotEmpty()
 
+                                val erroDeProdutos = errosOrganizacaoDeNivel.isNotEmpty() &&
+                                        errosOrganizacaoDeNivel[0].proportion < 0.15f
 
                                 if (existeProblema) {
                                     Spacer(modifier = Modifier.height(8.dp))
@@ -294,24 +297,34 @@ fun camera(onVoltar: () -> Unit) {
                                         fontWeight = FontWeight.Bold,
                                         color = Color.Red
                                     )
+                                    Log.d("pós Text", errosOrganizacaoDeNivel[0].proportion.toString())
                                     errosAtuais.forEach { erro ->
                                         Text(
                                             text = "• ${erro.tagEncontrada} (esperado: ${erro.tagEsperada})",
                                             color = Color.Red
                                         )
                                     }
-                                    errosOrganizacaoDeNivel.forEach { erro ->
+                                    Log.d("pós erros atuais", errosOrganizacaoDeNivel[0].proportion.toString())
+                                    errosOrganizacaoDeNivel[0].nivel.forEach { erro ->
                                         Text(
                                             text = "• ${erro.tagEncontrarda} (esse produto está fora de ordem ou não pertence a esse nível ${erro.nivel})",
                                             color = Color.Red
                                         )
                                     }
+                                    Log.d("pós erros Organizacao de Niveis", errosOrganizacaoDeNivel[0].proportion.toString())
                                     errosAdvAtuais.forEach { erroAdv ->
                                         Text(
                                             text = "• ${erroAdv.tagEncontrada} absorvido no ${erroAdv.nivelEsperado.descricao}",
                                             color = Color.Red
                                         )
                                     }
+                                    Log.d("pós erros adv atuais", errosOrganizacaoDeNivel[0].proportion.toString())
+                                    if (!erroDeProdutos) {
+                                        Text(text="• proporção muito abaixo dos 20% de ZAP ${errosOrganizacaoDeNivel[0].proportion.toString()}",
+                                        color = Color.Red
+                                        )
+                                    }
+                                    Log.d("pós erros erros de produtos", errosOrganizacaoDeNivel[0].proportion.toString())
                                     errosNiveisAtuais.forEach { erroNivel ->
                                         val permitidos = erroNivel.niveisPermitidosAcima.joinToString("/") { it.descricao }
                                         Text(
@@ -518,7 +531,7 @@ private fun botoesControle(
                     tint = Color.Black
                 )
                 Text(text = opcaoEscolhida, color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        }
+            }
         }
         if(mostrarPopUp) selecaoRegraPopUp(tagsTiposDeRegra.toList(), onSelecionar = {opcaoEscolhida = it}, onFechar = {mostrarPopUp = false})
 

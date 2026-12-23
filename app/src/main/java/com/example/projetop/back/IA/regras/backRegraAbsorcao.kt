@@ -155,13 +155,15 @@ class ServicoAbsorcaoBlocos(
                         caixasAbsorvidas.addAll(unidade.caixas)
 
                         for (caixaIntrusa in unidade.caixas) {
-                            erros.add(
-                                ErroBloco(
-                                    caixaIntrusa = caixaIntrusa,
-                                    tagEsperada = tagAlvo,
-                                    tagEncontrada = unidade.tag
+                            if(ehProdutoAdv(caixaIntrusa.tag)){
+                                erros.add(
+                                    ErroBloco(
+                                        caixaIntrusa = caixaIntrusa,
+                                        tagEsperada = tagAlvo,
+                                        tagEncontrada = unidade.tag
+                                    )
                                 )
-                            )
+                            }
                         }
 
                         houveAbsorcao = true
